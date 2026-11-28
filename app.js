@@ -844,7 +844,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v66'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v67'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});

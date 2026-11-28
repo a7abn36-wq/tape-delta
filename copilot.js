@@ -100,33 +100,95 @@ export async function turn(app, hist, text, cfg, onEvent) {
   onEvent({ type: 'text', text: isAr() ? '(وقفت بعد 6 جولات أدوات)' : '(stopped after 6 tool rounds)' });
 }
 
+// ---------- key auto-detect ----------
+const CONN = 'bw_ai_conn';
+export const getConn = () => { try { return JSON.parse(localStorage.getItem(CONN) || 'null'); } catch { return null; } };
+const setConn = v => { try { v ? localStorage.setItem(CONN, JSON.stringify(v)) : localStorage.removeItem(CONN); } catch { } };
+export function candidates(key) {
+  if (/^AIza/.test(key)) return ['gemini'];
+  if (/^gsk_/.test(key)) return ['groq'];
+  if (/^sk-or-/.test(key)) return ['openrouter'];
+  if (/^csk-/.test(key)) return ['cerebras'];
+  if (/^sk-ant-/.test(key)) return ['anthropic'];
+  if (/^xai-/.test(key)) return ['xai'];
+  if (/^nvapi-/.test(key)) return ['nvidia'];
+  if (/^sk-(proj|svcacct|admin)-/.test(key)) return ['openai'];
+  if (/^sk-[0-9a-f]{32}$/i.test(key)) return ['deepseek', 'openai'];
+  if (/^sk-/.test(key)) return ['openai', 'deepseek'];
+  return ['mistral', 'cerebras', 'groq', 'openrouter', 'gemini', 'openai', 'deepseek'];
+}
+const BLOCKED = { anthropic: 'Anthropic keys (sk-ant-) are not supported yet.', xai: 'xAI keys (xai-) are not supported yet.', nvidia: 'NVIDIA keys do not work from a browser (no CORS).' };
+const NOTCHAT = /embed|whisper|tts|speech|audio|image|dall|moderation|guard|rerank|ocr|transcri|realtime|vision-preview|imagen|veo|aqa|learnlm|gemma-?\d?-?\d*b?-?it$/i;
+const PREF = { gemini: [/^gemini-2\.0-flash$/, /^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-2\.0-flash-001$/, /flash(?!.*(lite|thinking|image|preview|exp))/], groq: [/^llama-3\.3-70b-versatile$/, /^llama-3\.1-8b-instant$/, /llama.*70b/, /qwen/, /llama/], openrouter: [/llama-3\.3-70b.*:free/, /qwen.*:free/, /gemini.*:free/, /deepseek.*:free/, /:free$/], mistral: [/^mistral-small-latest$/, /^mistral-medium-latest$/, /^open-mistral-nemo$/, /mistral-small/, /mistral/], cerebras: [/^llama-3\.3-70b$/, /^gpt-oss-120b$/, /^llama3\.1-8b$/, /llama/], openai: [/^gpt-4o-mini$/, /^gpt-4\.1-mini$/, /^gpt-4o$/, /^gpt-/], deepseek: [/^deepseek-chat$/] };
+export function pickModel(prov, list) {
+  let ids = list.map(m => ({ id: String(m.id || m.name || '').replace(/^models\//, ''), m })).filter(x => x.id && !NOTCHAT.test(x.id));
+  if (prov === 'openrouter') { const t = ids.filter(x => !x.m.supported_parameters || x.m.supported_parameters.includes('tools')); if (t.length) ids = t; const f = ids.filter(x => /:free$/.test(x.id) || (x.m.pricing && +x.m.pricing.prompt === 0 && +x.m.pricing.completion === 0)); if (f.length) ids = f; }
+  for (const re of PREF[prov] || []) { const h = ids.find(x => re.test(x.id)); if (h) return h.id; }
+  return ids.length ? ids[0].id : '';
+}
+async function probe(prov, key) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+  try { const r = await fetch(PROVIDERS[prov].base.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + key }, signal: ctl.signal });
+    if (r.status === 200) { let j = {}; try { j = await r.json(); } catch { } const list = Array.isArray(j) ? j : j.data || j.models || []; return { prov, ok: true, model: pickModel(prov, list), n: list.length }; }
+    return { prov, ok: false, status: r.status }; }
+  catch { return { prov, ok: false, net: true }; } finally { clearTimeout(to); }
+}
+// returns {ok, prov, model, note} or {ok:false, msg}
+export async function detect(key) {
+  key = (key || '').trim(); if (!key) return { ok: false, msg: 'Paste a key first.' };
+  const cand = candidates(key); if (cand.length === 1 && BLOCKED[cand[0]]) return { ok: false, msg: BLOCKED[cand[0]] };
+  const res = []; for (const p of cand) { const r = await probe(p, key); res.push(r);
+    if (r.ok) { if (!r.model) return { ok: false, msg: PROVIDERS[p].name + ' accepted the key but returned no usable chat model.' }; return { ok: true, prov: p, model: r.model }; }
+    if (r.status === 429) return { ok: true, prov: p, model: PROVIDERS[p].model, note: 'Rate limited right now (429). Using the default model, it may work in a minute.' }; }
+  const bad = res.filter(r => r.status === 401 || r.status === 403), net = res.filter(r => r.net), other = res.filter(r => !r.ok && !r.net && ![401, 403].includes(r.status));
+  if (cand.length === 1) { const r = res[0], n = PROVIDERS[cand[0]].name; if (r.net) return { ok: false, msg: 'Could not reach ' + n + ' from the browser (offline, or it blocks browser calls).' }; if (bad.length) return { ok: false, msg: n + ' rejected the key (' + r.status + '). Check that it is copied fully.' }; return { ok: false, msg: n + ' answered with error ' + r.status + '.' }; }
+  let m = 'No supported provider accepted this key. Tried: ' + res.map(r => PROVIDERS[r.prov].name + (r.net ? ' (unreachable)' : ' (' + (r.status || 'err') + ')')).join(', ') + '.';
+  if (net.length === res.length) m = 'Could not reach any provider from the browser. Check the connection.';
+  return { ok: false, msg: m };
+}
+export function forgetAll() { for (const p of Object.keys(PROVIDERS)) setKey(p, ''); setConn(null); }
+
 // ---------- UI ----------
-const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtMsg = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 export function renderCopilot(app) {
-  const el = document.querySelector('#pane-cp'); if (!el) return; const ar = isAr(), T = (e, x) => ar ? x : e, st = app.state.ai ||= { prov: 'gemini', model: '', base: '' }; app.cpHist ||= []; app.cpLog ||= [];
-  const P = PROVIDERS[st.prov] || PROVIDERS.gemini, model = st.model || P.model, hasKey = st.prov === 'mock' || !!getKey(st.prov);
+  const el = document.querySelector('#pane-cp'); if (!el) return; const ar = isAr(), T = (e, x) => ar ? x : e, st = app.state.ai ||= {}; app.cpHist ||= []; app.cpLog ||= [];
+  let conn = getConn(); if (conn && conn.prov !== 'mock' && !getKey(conn.prov)) conn = null; if (app.cpMock) conn = { prov: 'mock', model: 'mock' };
   const quick = [[T('Read the chart', 'اقرا الشارت'), 'Read the chart state and describe what is on it. Facts only.'], [T('Explain my layers', 'اشرحلي الطبقات'), 'Explain each layer that is on right now and what it does and does not tell me.'], [T('Gann wheel stats', 'قياس عجلة Gann'), 'Turn on the Gann wheel, then report its measured per-angle stats against the baseline.'], [T('Astro touch test', 'اختبار الفلك'), 'Turn on the astro layer and report the touch test result.'], [T('Run backtest', 'شغل باكتست'), 'Run the backtest on the visible candles and explain the numbers honestly.'], [T('Switch to 1h', 'حوّل 1س'), 'Switch the chart to the 1h timeframe.']];
-  el.innerHTML = `<div class="cp"><div class="cphd"><span class="cpn">BLACK WOLF <b>AI</b></span><span class="cpsub">${T('sees your chart · NOT PROVEN · no predictions', 'بيشوف الشارت · مش مثبت · مفيش توقعات')}</span></div>
-    <div class="cprow"><select id="cpProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${k === st.prov ? 'selected' : ''}>${v.name}${v.free ? ' · free tier' : ''}</option>`).join('')}</select><input id="cpModel" placeholder="model" value="${esc(model)}" autocapitalize="off" spellcheck="false"></div>
-    ${st.prov === 'custom' ? `<div class="cprow"><input id="cpBase" placeholder="https://.../v1" value="${esc(st.base || '')}" autocapitalize="off" spellcheck="false"></div>` : ''}
-    ${st.prov === 'mock' ? '' : `<div class="cprow"><input id="cpKey" type="password" placeholder="${hasKey ? T('key saved in this browser', 'المفتاح متخزن في المتصفح ده') : T('paste your own API key', 'الصق مفتاح API بتاعك')}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="cpSave">${T('Save', 'حفظ')}</button>${hasKey ? `<button class="btn" id="cpForget">${T('Forget', 'امسح')}</button>` : ''}</div>`}
-    <div class="note" style="margin:2px 0">${T('Your key stays only in this browser and is sent only to the provider you pick. Nothing goes to our code or repo. Free tiers have limits, check the provider.', 'المفتاح بيفضل في المتصفح ده بس وبيتبعت للمزوّد اللي تختاره بس. مفيش حاجة بتروح للكود أو الريبو. الباقات المجانية ليها حدود، راجع المزوّد.')}</div>
+  const adv = `<details class="cpadv" ${st.advOpen ? 'open' : ''}><summary>${T('Advanced', 'متقدم')}</summary>
+    <div class="cprow"><select id="cpProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${conn && k === conn.prov ? 'selected' : ''}>${v.name}</option>`).join('')}</select><input id="cpModel" placeholder="model" value="${esc(conn ? conn.model : '')}" autocapitalize="off" spellcheck="false"></div>
+    <div class="cprow"><input id="cpBase" placeholder="custom base URL https://.../v1 (Custom only)" value="${esc(st.base || '')}" autocapitalize="off" spellcheck="false"></div>
+    <div class="cprow"><button class="btn" id="cpManual">${T('Use this provider and model', 'استخدم المزوّد والموديل ده')}</button></div></details>`;
+  const head = `<div class="cphd"><span class="cpn">BLACK WOLF <b>AI</b></span><span class="cpsub">${T('sees your chart · NOT PROVEN · no predictions', 'بيشوف الشارت · مش مثبت · مفيش توقعات')}</span></div>`;
+  const note = `<div class="note" style="margin:2px 0">${T('Your key stays only in this browser and is sent only to its own provider. Nothing goes to our code or repo.', 'المفتاح بيفضل في المتصفح ده بس وبيتبعت للمزوّد بتاعه بس. مفيش حاجة بتروح للكود أو الريبو.')}</div>`;
+  if (!conn) {
+    el.innerHTML = `<div class="cp">${head}<div class="cpsetup"><div class="cpt">${T('Paste your API key', 'الصق مفتاح الـAPI')}</div><div class="cprow"><input id="cpKey" type="password" placeholder="AIza… gsk_… sk-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn on" id="cpGo">${T('Connect', 'اتصل')}</button></div><div id="cpMsg" class="cpmsg"></div>${note}<div class="note">${T('Works with Gemini, Groq, OpenRouter, Cerebras, Mistral, OpenAI, DeepSeek keys. Provider and model are picked for you.', 'شغال مع مفاتيح Gemini وGroq وOpenRouter وCerebras وMistral وOpenAI وDeepSeek. المزوّد والموديل بيتختاروا تلقائي.')}</div></div>${adv}</div>`;
+    const msg = el.querySelector('#cpMsg'), go = async () => { const inp = el.querySelector('#cpKey'), k = inp.value.trim(); if (!k) return; const btn = el.querySelector('#cpGo'); btn.disabled = true; msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); let r; try { r = await detect(k); } catch { r = { ok: false, msg: 'Unexpected error while checking the key.' }; }
+      btn.disabled = false; if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; return; } inp.value = ''; setKey(r.prov, k); setConn({ prov: r.prov, model: r.model }); app.cpNote = r.note || ''; renderCopilot(app); };
+    el.querySelector('#cpGo').onclick = go; el.querySelector('#cpKey').onkeydown = e => { if (e.key === 'Enter') go(); };
+    el.querySelector('.cpadv').ontoggle = e => { st.advOpen = e.target.open; };
+    el.querySelector('#cpManual').onclick = () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim() || PROVIDERS[p].model; st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; renderCopilot(app); return; } const msg = el.querySelector('#cpMsg'); if (getKey(p)) { setConn({ prov: p, model: m }); renderCopilot(app); return; } msg.className = 'cpmsg bad'; msg.textContent = T('No saved key for that provider. Paste the key above and Connect.', 'مفيش مفتاح متخزن للمزوّد ده. الصق المفتاح فوق واتصل.'); };
+    el.querySelector('#cpProv').onchange = e => { el.querySelector('#cpModel').value = PROVIDERS[e.target.value].model; };
+    return;
+  }
+  const P = PROVIDERS[conn.prov] || PROVIDERS.custom;
+  el.innerHTML = `<div class="cp">${head}<div class="cpconn"><span>${T('Connected', 'متصل')}: <b>${esc(P.name.replace(/ \(.*/, ''))} / ${esc(conn.model)}</b></span><a href="#" id="cpChg">${T('change', 'غيّر')}</a></div>${app.cpNote ? `<div class="cpmsg">${esc(app.cpNote)}</div>` : ''}
     <div id="cpLog" class="cplog">${app.cpLog.length ? app.cpLog.join('') : `<div class="cpm sys">${T('I see this chart and can operate the platform: read candles and levels, switch symbol/timeframe, toggle layers, draw lines, run the backtest. I do not predict price. Gann, astro and SK are NOT PROVEN and I cite measured numbers.', 'بشوف الشارت ده وأقدر أشغّل المنصة: أقرا الشموع والمستويات، أغيّر العملة والفريم، أفتح وأقفل الطبقات، أرسم خطوط، وأشغّل الباكتست. مبتنبأش بالسعر. Gann والفلك وSK مش مثبتين وببني كلامي على أرقام اتقاست.')}</div>`}</div>
     <div class="cpq">${quick.map(([l, p]) => `<button class="btn" data-q="${esc(p)}">${l}</button>`).join('')}</div>
     <div class="cprow"><textarea id="cpIn" rows="2" placeholder="${T('Ask or tell it what to do...', 'اسأل أو قوله يعمل إيه...')}"></textarea><button class="btn on" id="cpSend">${T('Send', 'ابعت')}</button></div>
-    <div class="cprow"><button class="btn" id="cpClear">${T('Clear chat', 'امسح الشات')}</button><span id="cpStat" class="muted"></span></div></div>`;
+    <div class="cprow"><button class="btn" id="cpClear">${T('Clear chat', 'امسح الشات')}</button><span id="cpStat" class="muted"></span></div>
+    <div id="cpChgBox" hidden><div class="note">${T('Change connection', 'تغيير الاتصال')}</div>${adv}<div class="cprow"><button class="btn" id="cpNew">${T('Paste a different key', 'الصق مفتاح تاني')}</button><button class="btn" id="cpForget">${T('Forget my key', 'امسح مفتاحي')}</button></div></div></div>`;
   const log = el.querySelector('#cpLog'), stat = el.querySelector('#cpStat'); log.scrollTop = log.scrollHeight;
   const add = (cls, html) => { app.cpLog.push(`<div class="cpm ${cls}">${html}</div>`); if (app.cpLog.length > 60) app.cpLog.shift(); log.insertAdjacentHTML('beforeend', app.cpLog[app.cpLog.length - 1]); log.scrollTop = log.scrollHeight; };
-  el.querySelector('#cpProv').onchange = e => { st.prov = e.target.value; st.model = ''; app.save(); renderCopilot(app); };
-  el.querySelector('#cpModel').onchange = e => { st.model = e.target.value.trim(); app.save(); };
-  const b = el.querySelector('#cpBase'); if (b) b.onchange = e => { st.base = e.target.value.trim(); app.save(); };
-  const sv = el.querySelector('#cpSave'); if (sv) sv.onclick = () => { const v = el.querySelector('#cpKey').value.trim(); if (v) { setKey(st.prov, v); renderCopilot(app); } };
-  const fg = el.querySelector('#cpForget'); if (fg) fg.onclick = () => { setKey(st.prov, ''); renderCopilot(app); };
+  el.querySelector('#cpChg').onclick = e => { e.preventDefault(); const b = el.querySelector('#cpChgBox'); b.hidden = !b.hidden; };
+  el.querySelector('#cpManual').onclick = () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim() || PROVIDERS[p].model; st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; } else { app.cpMock = false; if (!getKey(p)) { stat.textContent = T('No saved key for that provider. Use "Paste a different key".', 'مفيش مفتاح متخزن للمزوّد ده.'); return; } setConn({ prov: p, model: m }); } app.cpNote = ''; renderCopilot(app); };
+  el.querySelector('#cpProv').onchange = e => { el.querySelector('#cpModel').value = PROVIDERS[e.target.value].model; };
+  el.querySelector('#cpNew').onclick = () => { app.cpMock = false; setConn(null); renderCopilot(app); };
+  el.querySelector('#cpForget').onclick = () => { forgetAll(); app.cpMock = false; app.cpNote = ''; app.cpHist = []; app.cpLog = []; renderCopilot(app); };
   el.querySelector('#cpClear').onclick = () => { app.cpLog = []; app.cpHist = []; renderCopilot(app); };
-  const send = async txt => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = st.prov === 'mock' ? 'x' : getKey(st.prov); if (!key) { stat.textContent = T('Paste and save a key first.', 'الصق المفتاح واحفظه الأول.'); return; } if (st.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL.', 'اكتب الـURL.'); return; }
+  const send = async txt => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = conn.prov === 'mock' ? 'x' : getKey(conn.prov); if (!key) { renderCopilot(app); return; } if (conn.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL under Advanced.', 'اكتب الـURL في متقدم.'); return; }
     app.cpBusy = true; stat.textContent = T('thinking...', 'بيفكر...'); add('me', fmtMsg(txt)); el.querySelector('#cpIn').value = '';
-    try { await turn(app, app.cpHist, txt, { prov: st.prov, key, model: st.model || PROVIDERS[st.prov].model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
+    try { await turn(app, app.cpHist, txt, { prov: conn.prov, key, model: conn.model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
     catch (e) { add('err', esc(e.message || String(e))); stat.textContent = e.kind === 'rate' ? T('rate limited', 'اتعدّى الحد') : ''; if (app.cpHist.length && app.cpHist[app.cpHist.length - 1].role === 'user') app.cpHist.pop(); }
     finally { app.cpBusy = false; } };
   el.querySelector('#cpSend').onclick = () => send(el.querySelector('#cpIn').value);

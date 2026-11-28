@@ -137,3 +137,7 @@ body.bgimg #top,body.bgimg #tools{background:rgba(12,16,24,.86)}
 #ver{display:block;font:9px ui-monospace,monospace;color:var(--mut);opacity:.7;margin:0;letter-spacing:0;line-height:1}
 .brand{line-height:1.1}
 #newVer{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:99;padding:10px;text-align:center;background:#00f0ff;color:#02060c;font-weight:800;border-radius:8px;box-shadow:0 0 14px #00f0ffaa;cursor:pointer}
+#pane-cp .cpsetup{display:flex;flex-direction:column;gap:6px;padding:6px 0}#pane-cp .cpt{font-weight:700;color:#f2f8ff}
+#pane-cp .cpmsg{font-size:11.5px;color:#9fe8ff;min-height:14px}#pane-cp .cpmsg.bad{color:#ff5470;text-shadow:0 0 5px #ff2d5555}
+#pane-cp .cpconn{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:#9fe8ff;padding:3px 0}#pane-cp .cpconn b{color:#39ff9c;text-shadow:0 0 5px #39ff9c66}#pane-cp .cpconn a{color:#7a8fa8;font-size:10.5px;text-decoration:underline}
+#pane-cp .cpadv{margin-top:4px;font-size:11px;color:#7a8fa8}#pane-cp .cpadv summary{cursor:pointer}#pane-cp .cpadv .cprow{margin-top:4px}
