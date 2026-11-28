@@ -28,7 +28,7 @@ async function skill(name) { if (!SKILLS[name]) return 'Unknown skill. Available
 // ---------- tools ----------
 export const TOOLS = [
   ['get_chart_state', 'Current symbol, timeframe, replay flag, last price, ATR, active layers, regime, Gann anchor, nearby levels. Call before commenting on the chart.', {}],
-  ['get_candles', 'Last n visible candles as [time_iso,open,high,low,close,volume] (n up to 200). In Replay only candles up to the cursor.', { n: { type: 'integer' } }],
+  ['get_candles', 'Last n visible candles as [time_iso,open,high,low,close,volume] (n up to 60, default 20). In Replay only candles up to the cursor.', { n: { type: 'integer' } }],
   ['get_levels', 'Key price levels now: previous day/week high-low, day/week/month open, ICT zones (OB, FVG, liquidity) and Square of 9 levels around the Gann anchor.', {}],
   ['get_measured_stats', 'Measurements of the Gann wheel (per-angle bounce rates vs shifted-level baseline) and astro touch test. Turn the layer on first. Returns null fields if the layer is off.', {}],
   ['run_backtest', 'Run the ICT sweep+CHoCH backtest on the loaded visible candles with fees. Returns trades, win rate, avg R, profit factor, drawdown. In-sample, NOT PROVEN.', { rr: { type: 'number' }, fee: { type: 'number' } }],
@@ -46,7 +46,7 @@ export async function runTool(app, name, a) {
   a = a || {}; const ch = app.chart, c = app.visibleCandles(), s = app.state;
   if (name === 'read_skill') return await skill(a.name);
   if (name === 'get_chart_state') { const lc = c[c.length - 1]; const R = ch._ga; return { symbol: s.symbol, timeframe: s.tf, replay: !!app.replay, candles_loaded: app.candles.length, candles_visible: c.length, last: lc ? { time: new Date(lc.t).toISOString(), o: r4(lc.o), h: r4(lc.h), l: r4(lc.l), c: r4(lc.c) } : null, layers_on: LAYERS.filter(k => s.ind[k]), gann_anchor: R ? { type: R.a.type === 'L' ? 'swing low' : 'swing high', price: r4(R.a.p), previous_swing: r4(R.o.p), bars_between: R.a.i - R.o.i } : null, regime: app.regimeTag && app.regimeTag() ? app.regimeTag().text : null, note: 'Values from candles on screen. Labels: REAL/DERIVED. Nothing here is a forecast.' }; }
-  if (name === 'get_candles') { const n = Math.max(1, Math.min(200, a.n | 0 || 30)); return c.slice(-n).map(x => [new Date(x.t).toISOString().slice(0, 16), r4(x.o), r4(x.h), r4(x.l), r4(x.c), r4(x.v)]); }
+  if (name === 'get_candles') { const n = Math.max(1, Math.min(60, a.n | 0 || 20)); return c.slice(-n).map(x => [new Date(x.t).toISOString().slice(0, 16), r4(x.o), r4(x.h), r4(x.l), r4(x.c), r4(x.v)]); }
   if (name === 'get_levels') { const L = app.levels || {}, I = app.ict, out = { previous_day_high: r4(L.pdh), previous_day_low: r4(L.pdl), day_open: r4(L.dOpen), week_open: r4(L.wOpen), prev_week_high: r4(L.pwh), prev_week_low: r4(L.pwl), month_open: r4(L.mOpen), note: 'In Replay the previous-day/week values use real current values (known lookahead).' };
     if (I) { out.order_blocks = (I.ob || []).slice(-4).map(o => ({ dir: o.dir, lo: r4(o.lo), hi: r4(o.hi) })); out.fvg = (I.fvg || []).slice(-4).map(o => ({ dir: o.dir, lo: r4(o.lo), hi: r4(o.hi) })); out.liquidity = (I.liq || []).slice(-6).map(o => ({ kind: o.kind, price: r4(o.p) })); }
     const R = ch._ga; if (R && R.a.p > 0) { const sa = Math.sqrt(R.a.p); out.square_of_9_from_anchor = [-4, -2, -1, 1, 2, 4].map(k => ({ degrees: k * 45, price: r4((sa + k / 4) ** 2) })); } return out; }
@@ -62,16 +62,25 @@ export async function runTool(app, name, a) {
 
 // ---------- model call (OpenAI-compatible chat completions, with tools) ----------
 export class AIError extends Error { constructor(msg, kind) { super(msg); this.kind = kind; } }
-async function callModel(prov, key, model, messages, base) {
+export class RateErr extends AIError { }
+function rateErr(ra, m) {
+  const t = String(m), lim = /limit\s+(\d+)[^\d]+used\s+(\d+)[^\d]+requested\s+(\d+)/i.exec(t); let ms = ra ? Math.ceil(parseFloat(ra) * 1000) : 0; const w = /try again in\s+(?:(\d+)m)?\s*([\d.]+)\s*(ms|s)/i.exec(t); if (w) { const v = (w[1] ? +w[1] * 60 : 0) + parseFloat(w[2]) * (w[3] === 'ms' ? 0.001 : 1); ms = Math.max(ms, Math.ceil(v * 1000)); }
+  const day = /per day|\bTPD\b|\bRPD\b|daily|quota/i.test(t) && !/per minute|\bTPM\b|\bRPM\b/i.test(t), toobig = lim && +lim[3] > +lim[1];
+  const e = new RateErr(toobig ? 'This request is bigger than the per-minute token limit of this model (' + lim[3] + ' > ' + lim[1] + '). Waiting will not help: use Advanced to pick a model with a higher limit, or change the key. ' + t.slice(0, 120) : day ? 'Daily quota used up (429). Change the key or wait until it resets. ' + t.slice(0, 140) : 'Per-minute limit (429), not used-up quota. Wait a few seconds and try again. ' + t.slice(0, 140), toobig || day ? 'quota' : 'rate'); e.retryMs = ms; e.minute = !day && !toobig; return e;
+}
+async function callModel(prov, key, model, messages, base, onWait) {
+  for (let k = 0; ; k++) { try { return await callModelOnce(prov, key, model, messages, base); } catch (e) { if (!(e instanceof RateErr) || !e.minute || k >= 3) throw e; const ms = Math.min(25000, Math.max(1500, e.retryMs + 500)); if (onWait) onWait(Math.ceil(ms / 1000), k + 1); await new Promise(r => setTimeout(r, ms)); } }
+}
+async function callModelOnce(prov, key, model, messages, base) {
   if (prov === 'mock') return mockModel(messages);
   const url = (base || PROVIDERS[prov].base).replace(/\/+$/, '') + '/chat/completions', ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
-  let r; try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', temperature: 0.2 }) }); }
+  let r; try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', temperature: 0.2, max_tokens: 900 }) }); }
   catch (e) { throw new AIError(e.name === 'AbortError' ? 'Timed out after 60 s.' : 'Could not reach the provider (offline, blocked, or the provider does not allow browser calls).', 'net'); } finally { clearTimeout(to); }
   if (!r.ok) { let m = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || JSON.stringify(j); if (Array.isArray(j) && j[0] && j[0].error) m = j[0].error.message; } catch { } m = String(m).slice(0, 220).split(key).join('***');
     if (r.status === 401 || r.status === 403) throw new AIError('Key rejected (' + r.status + '). Check the key and that it is for this provider. ' + m, 'auth');
     if (r.status === 404) throw new AIError('Model or endpoint not found (404). Check the model name. ' + m, 'model');
     if (r.status === 402) throw new AIError('Out of credit or quota (402). Change the key or add credit with the provider. ' + m, 'quota');
-    if (r.status === 429) { const ra = r.headers.get('retry-after'); throw new AIError('Rate limit or quota reached (429)' + (ra ? ', retry after ' + ra + ' s' : '') + '. If it keeps happening the free quota is used up: change the key. ' + m, 'rate'); }
+    if (r.status === 429) { const e = rateErr(r.headers.get('retry-after'), m); throw e; }
     throw new AIError('Provider error ' + r.status + '. ' + m, 'http'); }
   const j = await r.json(); const msg = j.choices && j.choices[0] && j.choices[0].message; if (!msg) throw new AIError('Empty answer from the provider.', 'empty'); return msg;
 }
@@ -90,12 +99,16 @@ const SYS = async () => (await skill('rules')) + '\n\nSkills you can load with r
 export function snapshot(app) { const c = app.visibleCandles(), lc = c[c.length - 1], s = app.state; return lc ? `[chart now: ${s.symbol} ${s.tf}${app.replay ? ' REPLAY' : ''}, last close ${r4(lc.c)} at ${new Date(lc.t).toISOString().slice(0, 16)}Z, layers on: ${LAYERS.filter(k => s.ind[k]).join(',') || 'none'}]` : ''; }
 
 // one user turn: loop model <-> tools (max 6 rounds). onEvent({type:'tool'|'text'|'error', ...})
+function trimHist(h) {
+  let s = h.slice(-10); while (s.length && s[0].role !== 'user') s.shift(); const lastUser = s.map(m => m.role).lastIndexOf('user');
+  return s.map((m, i) => m.role === 'tool' && i < lastUser ? { ...m, content: m.content.slice(0, 300) } : m.role === 'user' && i < lastUser ? { ...m, content: m.content.split('\n')[0].slice(0, 300) } : m);
+}
 export async function turn(app, hist, text, cfg, onEvent) {
   const sys = await SYS(); hist.push({ role: 'user', content: text + '\n' + snapshot(app) });
   for (let i = 0; i < 6; i++) {
-    const m = await callModel(cfg.prov, cfg.key, cfg.model, [{ role: 'system', content: sys }, ...hist.slice(-24)], cfg.base);
+    const m = await callModel(cfg.prov, cfg.key, cfg.model, [{ role: 'system', content: sys }, ...trimHist(hist)], cfg.base, n => onEvent({ type: 'wait', s: n }));
     hist.push({ role: 'assistant', content: m.content || '', ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}) });
-    if (m.tool_calls && m.tool_calls.length) { for (const tc of m.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch { } let res; try { res = await runTool(app, tc.function.name, a); } catch (e) { res = { error: String(e.message || e) }; } onEvent({ type: 'tool', name: tc.function.name, args: a, res }); hist.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(res).slice(0, 6000) }); } continue; }
+    if (m.tool_calls && m.tool_calls.length) { for (const tc of m.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch { } let res; try { res = await runTool(app, tc.function.name, a); } catch (e) { res = { error: String(e.message || e) }; } onEvent({ type: 'tool', name: tc.function.name, args: a, res }); hist.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(res).slice(0, 2500) }); } continue; }
     onEvent({ type: 'text', text: m.content || '' }); return;
   }
   onEvent({ type: 'text', text: isAr() ? '(وقفت بعد 6 جولات أدوات)' : '(stopped after 6 tool rounds)' });
@@ -120,10 +133,11 @@ export function candidates(key) {
 }
 const BLOCKED = { anthropic: 'Anthropic keys (sk-ant-) are not supported yet.', xai: 'xAI keys (xai-) are not supported yet.', nvidia: 'NVIDIA keys do not work from a browser (no CORS).' };
 const NOTCHAT = /embed|whisper|tts|speech|audio|image|dall|moderation|guard|rerank|ocr|transcri|realtime|vision-preview|imagen|veo|aqa|learnlm|gemma-?\d?-?\d*b?-?it$/i;
-const PREF = { gemini: [/^gemini-2\.0-flash$/, /^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-2\.0-flash-001$/, /flash(?!.*(lite|thinking|image|preview|exp))/], groq: [/^llama-3\.3-70b-versatile$/, /^llama-3\.1-8b-instant$/, /llama.*70b/, /qwen/, /llama/], openrouter: [/llama-3\.3-70b.*:free/, /qwen.*:free/, /gemini.*:free/, /deepseek.*:free/, /:free$/], mistral: [/^mistral-small-latest$/, /^mistral-medium-latest$/, /^open-mistral-nemo$/, /mistral-small/, /mistral/], cerebras: [/^llama-3\.3-70b$/, /^gpt-oss-120b$/, /^llama3\.1-8b$/, /llama/], openai: [/^gpt-4o-mini$/, /^gpt-4\.1-mini$/, /^gpt-4o$/, /^gpt-/], deepseek: [/^deepseek-chat$/] };
+const PREF = { gemini: [/^gemini-2\.0-flash$/, /^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-2\.0-flash-001$/, /flash(?!.*(lite|thinking|image|preview|exp))/], groq: [/^llama-3\.3-70b-versatile$/, /^llama-3\.1-8b-instant$/, /^openai\/gpt-oss-20b$/, /^openai\/gpt-oss-120b$/, /llama.*70b/, /llama/], openrouter: [/llama-3\.3-70b.*:free/, /qwen.*:free/, /gemini.*:free/, /deepseek.*:free/, /:free$/], mistral: [/^mistral-small-latest$/, /^mistral-medium-latest$/, /^open-mistral-nemo$/, /mistral-small/, /mistral/], cerebras: [/^llama-3\.3-70b$/, /^gpt-oss-120b$/, /^llama3\.1-8b$/, /llama/], openai: [/^gpt-4o-mini$/, /^gpt-4\.1-mini$/, /^gpt-4o$/, /^gpt-/], deepseek: [/^deepseek-chat$/] };
 export function pickModel(prov, list) {
-  let ids = list.map(m => ({ id: String(m.id || m.name || '').replace(/^models\//, ''), m })).filter(x => x.id && !NOTCHAT.test(x.id));
+  const RISKY = /qwen|r1|reasoner|preview|compound|distil|kimi|deepseek/i; let ids = list.map(m => ({ id: String(m.id || m.name || '').replace(/^models\//, ''), m })).filter(x => x.id && !NOTCHAT.test(x.id));
   if (prov === 'openrouter') { const t = ids.filter(x => !x.m.supported_parameters || x.m.supported_parameters.includes('tools')); if (t.length) ids = t; const f = ids.filter(x => /:free$/.test(x.id) || (x.m.pricing && +x.m.pricing.prompt === 0 && +x.m.pricing.completion === 0)); if (f.length) ids = f; }
+  if (prov === 'groq') { const safe = ids.filter(x => !RISKY.test(x.id)); if (safe.length) ids = safe; }
   for (const re of PREF[prov] || []) { const h = ids.find(x => re.test(x.id)); if (h) return h.id; }
   return ids.length ? ids[0].id : '';
 }
@@ -155,6 +169,7 @@ const fmtMsg = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g,
 export function renderCopilot(app) {
   const el = document.querySelector('#pane-cp'); if (!el) return; const ar = isAr(), T = (e, x) => ar ? x : e, st = app.state.ai ||= {}; app.cpHist ||= []; app.cpLog ||= [];
   let conn = getConn(); if (conn && conn.prov !== 'mock' && !getKey(conn.prov)) conn = null; if (app.cpMock) conn = { prov: 'mock', model: 'mock' };
+  if (conn && conn.prov !== 'mock' && !conn.v && !app.cpRe) { app.cpRe = 1; detect(getKey(conn.prov)).then(r => { if (r.ok) setConn({ prov: r.prov, model: r.model, v: 2 }); else setConn({ ...conn, v: 2 }); renderCopilot(app); }); }
   const quick = [[T('Read the chart', 'اقرا الشارت'), 'Read the chart state and describe what is on it. Facts only.'], [T('Explain my layers', 'اشرحلي الطبقات'), 'Explain each layer that is on right now and what it does and does not tell me.'], [T('Gann wheel stats', 'قياس عجلة Gann'), 'Turn on the Gann wheel, then report its measured per-angle stats against the baseline.'], [T('Astro touch test', 'اختبار الفلك'), 'Turn on the astro layer and report the touch test result.'], [T('Run backtest', 'شغل باكتست'), 'Run the backtest on the visible candles and explain the numbers honestly.'], [T('Switch to 1h', 'حوّل 1س'), 'Switch the chart to the 1h timeframe.']];
   const adv = `<details class="cpadv" ${st.advOpen ? 'open' : ''}><summary>${T('Advanced', 'متقدم')}</summary>
     <div class="cprow"><select id="cpProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${conn && k === conn.prov ? 'selected' : ''}>${v.name}</option>`).join('')}</select><input id="cpModel" placeholder="model" value="${esc(conn ? conn.model : '')}" autocapitalize="off" spellcheck="false"></div>
@@ -165,7 +180,7 @@ export function renderCopilot(app) {
   if (!conn) {
     el.innerHTML = `<div class="cp">${head}<div class="cpsetup"><div class="cpt">${T('Paste your API key', 'الصق مفتاح الـAPI')}</div><div class="cprow"><input id="cpKey" type="password" placeholder="AIza… gsk_… sk-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn on" id="cpGo">${T('Connect', 'اتصل')}</button></div><div id="cpMsg" class="cpmsg"></div>${note}<div class="note">${T('Works with Gemini, Groq, OpenRouter, Cerebras, Mistral, OpenAI, DeepSeek keys. Provider and model are picked for you.', 'شغال مع مفاتيح Gemini وGroq وOpenRouter وCerebras وMistral وOpenAI وDeepSeek. المزوّد والموديل بيتختاروا تلقائي.')}</div></div>${adv}</div>`;
     const msg = el.querySelector('#cpMsg'), go = async () => { const inp = el.querySelector('#cpKey'), k = inp.value.trim(); if (!k) return; const btn = el.querySelector('#cpGo'); btn.disabled = true; msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); let r; try { r = await detect(k); } catch { r = { ok: false, msg: 'Unexpected error while checking the key.' }; }
-      btn.disabled = false; if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; return; } inp.value = ''; setKey(r.prov, k); setConn({ prov: r.prov, model: r.model }); app.cpNote = r.note || ''; renderCopilot(app); };
+      btn.disabled = false; if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; return; } inp.value = ''; setKey(r.prov, k); setConn({ prov: r.prov, model: r.model, v: 2 }); app.cpNote = r.note || ''; renderCopilot(app); };
     el.querySelector('#cpGo').onclick = go; el.querySelector('#cpKey').onkeydown = e => { if (e.key === 'Enter') go(); };
     el.querySelector('.cpadv').ontoggle = e => { st.advOpen = e.target.open; };
     el.querySelector('#cpManual').onclick = () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim() || PROVIDERS[p].model; st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; renderCopilot(app); return; } const msg = el.querySelector('#cpMsg'); if (getKey(p)) { setConn({ prov: p, model: m }); renderCopilot(app); return; } msg.className = 'cpmsg bad'; msg.textContent = T('No saved key for that provider. Paste the key above and Connect.', 'مفيش مفتاح متخزن للمزوّد ده. الصق المفتاح فوق واتصل.'); };
@@ -189,7 +204,7 @@ export function renderCopilot(app) {
   el.querySelector('#cpClear').onclick = () => { app.cpLog = []; app.cpHist = []; renderCopilot(app); };
   const send = async txt => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = conn.prov === 'mock' ? 'x' : getKey(conn.prov); if (!key) { renderCopilot(app); return; } if (conn.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL under Advanced.', 'اكتب الـURL في متقدم.'); return; }
     app.cpBusy = true; stat.textContent = T('thinking...', 'بيفكر...'); add('me', fmtMsg(txt)); el.querySelector('#cpIn').value = '';
-    try { await turn(app, app.cpHist, txt, { prov: conn.prov, key, model: conn.model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
+    try { await turn(app, app.cpHist, txt, { prov: conn.prov, key, model: conn.model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'wait') stat.textContent = T('per-minute limit, retrying in ' + ev.s + ' s…', 'حد الدقيقة، هعيد المحاولة بعد ' + ev.s + ' ث…'); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
     catch (e) { const bad = ['auth', 'rate', 'quota'].includes(e.kind); add('err', esc(e.message || String(e)) + (bad ? '<br><button class="btn cperrbtn">' + T('Change key', 'غيّر المفتاح') + '</button>' : '')); if (bad) { const bt = log.querySelector('.cpm.err:last-child .cperrbtn'); if (bt) bt.onclick = () => el.querySelector('#cpNew').click(); } stat.textContent = e.kind === 'rate' ? T('rate limited', 'اتعدّى الحد') : ''; if (app.cpHist.length && app.cpHist[app.cpHist.length - 1].role === 'user') app.cpHist.pop(); }
     finally { app.cpBusy = false; } };
   el.querySelector('#cpSend').onclick = () => send(el.querySelector('#cpIn').value);
