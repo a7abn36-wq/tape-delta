@@ -1,0 +1,7 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});
+const r=await p.evaluate(()=>new Promise(res=>{const out=[];let ws;try{ws=new WebSocket('wss://data.tradingview.com/socket.io/websocket')}catch(e){res('ctor '+e.message);return}
+ws.onopen=()=>out.push('open');ws.onerror=()=>out.push('error');ws.onclose=e=>{out.push('close '+e.code);res(out.join(' | '))};ws.onmessage=m=>out.push('msg '+String(m.data).slice(0,80));setTimeout(()=>res(out.join(' | ')+' (timeout)'),8000)}));
+console.log('TV ws from github-like origin:',r);
+const r2=await p.evaluate(async()=>{const o=[];for(const u of ['https://scanner.tradingview.com/egypt/scan','https://symbol-search.tradingview.com/symbol_search/?text=COMI&exchange=EGX&type=stock','https://www.tradingview.com/symbols/EGX-COMI/','https://tvc-test.invalid/']){try{const x=await fetch(u,u.includes('scan')?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbols:{tickers:['EGX:COMI']},columns:['close','close|15','time|15']})}:{});const t=await x.text();o.push(u.slice(8,50)+' -> '+x.status+' '+t.slice(0,100).replace(/\n/g,' '))}catch(e){o.push(u.slice(8,50)+' -> FAIL '+e.message)}}return o});console.log(r2.join('\n'));await b.close()})();

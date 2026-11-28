@@ -1,0 +1,15 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Access|WebSocket|Failed to load|fapi|fstream/.test(m.text()))errs.push('CE '+m.text().slice(0,160))});
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(4500);
+await p.evaluate(()=>document.querySelector('#bSet').click());await sl(500);await p.evaluate(()=>document.querySelector('[data-lang=ar]').click());await sl(800);
+await p.screenshot({path:'/tmp/shots/ar_set.png'});await p.evaluate(()=>document.querySelector('#sheetX').click());
+await p.evaluate(()=>{document.querySelector('#side').classList.add('open');document.querySelector('#tabs button[data-t=why]').click()});await sl(2500);
+await p.screenshot({path:'/tmp/shots/ar_why.png'});
+await p.evaluate(()=>document.querySelector('#bHelp').click());await sl(800);await p.screenshot({path:'/tmp/shots/ar_help.png'});await p.evaluate(()=>document.querySelector('#sheetX').click());
+await p.evaluate(()=>document.querySelector('#bInd').click());await sl(800);await p.screenshot({path:'/tmp/shots/ar_ind.png'});await p.evaluate(()=>document.querySelector('#sheetX').click());
+await p.evaluate(()=>{document.querySelector('#tabs button[data-t=data]').click()});await sl(2500);await p.screenshot({path:'/tmp/shots/ar_data.png'});
+await p.evaluate(()=>document.querySelector('#bSet').click());await sl(300);await p.evaluate(()=>document.querySelector('[data-lang=en]').click());await sl(800);
+console.log('back-to-en sample:',await p.evaluate(()=>document.querySelector('#tabs').innerText.replace(/\n/g,'|')+' / '+document.querySelector('#bPlan').innerText));
+console.log(errs.join('\n'));await b.close()})();

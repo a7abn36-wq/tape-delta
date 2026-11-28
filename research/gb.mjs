@@ -1,0 +1,6 @@
+import { goldStats } from './bwgold.js';
+const kl=async(s,tf,N)=>{let all=[],end;for(let p=0;p<Math.ceil(N/1000);p++){const u=`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${tf}&limit=1000`+(end?`&endTime=${end}`:'');let r;for(let t=0;t<4;t++){r=await fetch(u);if(r.ok)break;await new Promise(z=>setTimeout(z,1500))}const k=await r.json();if(!k.length)break;all=k.concat(all);end=k[0][0]-1;if(k.length<1000)break}return all.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],d:2*+x[9]-+x[5]}))};
+const per={'5m':300e3,'15m':900e3,'1h':3600e3,'4h':14400e3,'1d':864e5},N={'5m':40000,'15m':40000,'1h':20000,'4h':10000,'1d':3000};
+const syms=process.argv[2].split(','),tfs=process.argv[3].split(',');
+for(const s of syms)for(const tf of tfs){const c=(await kl(s,tf,N[tf])).filter(x=>x.t+per[tf]<=Date.now());const t0=Date.now();const r=goldStats(c,tf,per[tf]);
+console.log(s,tf,'n',r.n,new Date(r.tStart).toISOString().slice(0,10),'cut',new Date(r.tCut).toISOString().slice(0,10),'T',r.T,'k',r.k,r.picked?'':'(default)','tot',r.total,'| train',r.train.n,(r.train.win*100).toFixed(0)+'%',r.train.avgR.toFixed(2),'| TEST n',r.test.n,'w/l/t',r.test.w,r.test.l,r.test.t,(r.test.win*100).toFixed(1)+'%','CI',(r.ci[0]*100).toFixed(0)+'-'+(r.ci[1]*100).toFixed(0),'R',r.test.avgR.toFixed(3),'base',(r.base*100).toFixed(1),r.verdict,'ms',Date.now()-t0)}

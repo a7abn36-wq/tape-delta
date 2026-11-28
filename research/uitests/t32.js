@@ -1,0 +1,11 @@
+const puppeteer=require('puppeteer-core');const iso=require('./iso.js');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(5000);
+await iso(p,['vwapBands']);await p.evaluate(()=>{app.state.ind.regime=false;app.state.ind.delta=false;app.chart.invalidate()});await sl(500);
+await p.evaluate(()=>app.openIndicators());await sl(300);
+await p.evaluate(()=>{const s=document.querySelector('#sheetB');const g=[...s.querySelectorAll('label')].find(x=>/VWAP \+ 1/.test(x.textContent));s.scrollTop=g.offsetTop-300});await sl(300);
+await p.screenshot({path:'/tmp/shots/vb_panel.png'});
+await p.evaluate(()=>{document.querySelector('#sheet [data-close]')?.click();app.closeSheet&&app.closeSheet();document.querySelector('#sheet').hidden=true});await sl(300);
+await p.screenshot({path:'/tmp/shots/vb_iso.png'});console.log(errs.join('\n'));await b.close()})();

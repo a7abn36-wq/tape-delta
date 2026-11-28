@@ -1,0 +1,24 @@
+const puppeteer=require('puppeteer-core');
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+ const p=await b.newPage();
+ await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ await p.setUserAgent('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36');
+ const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>{if(m.type()==='error'&&!/fapi|ERR_FAILED|Ping received/.test(m.text()))errs.push('CE '+m.text().slice(0,200))});
+ await p.goto('http://localhost:8123/index.html',{waitUntil:'load'}); await sl(2500);
+ await p.select('#ctype','footprint'); await p.click('#tfs button[data-tf="5m"]'); await sl(2500);
+ await p.evaluate(()=>{app.chart.view.barW=80;app.chart.view.right=app.candles.length+1;app.chart.invalidate()}); await sl(20000);
+ await p.screenshot({path:'/tmp/shots/d1_fp5.png'});
+ const st=()=>p.evaluate(()=>[...app.ticks.entries()].filter(([k,e])=>e.status!=='live').map(([k,e])=>[new Date(k).toISOString().slice(11,16),e.status,e.arr.length,e.note||'']));
+ console.log('5m',JSON.stringify(await st()), JSON.stringify(await p.evaluate(()=>[...app.recon.values()].map(r=>r.ok))));
+ await p.click('#tfs button[data-tf="15m"]'); await sl(2500);
+ await p.evaluate(()=>{app.chart.view.barW=80;app.chart.view.right=app.candles.length+1;app.chart.invalidate()}); await sl(25000);
+ await p.screenshot({path:'/tmp/shots/d2_fp15.png'});
+ console.log('15m',JSON.stringify(await st()));
+ await p.select('#sym','PAXGUSDT'); await sl(9000);
+ await p.screenshot({path:'/tmp/shots/d3_paxg.png'});
+ console.log('paxg feed',await p.evaluate(()=>document.querySelector('#feed').textContent+' | '+document.querySelector('#chip').textContent));
+ await p.click('#bSide'); await p.click('#tabs button[data-t="data"]'); await sl(2500); await p.screenshot({path:'/tmp/shots/d4_data.png'});
+ console.log(errs.join('\n')); await b.close();
+})();

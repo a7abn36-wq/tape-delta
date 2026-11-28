@@ -1,0 +1,12 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8123/index.html');await sl(3000);
+await p.evaluate(()=>document.querySelector('#bSt').click());await sl(25000);
+await p.screenshot({path:'/tmp/shots/ss3.png'});
+await p.evaluate(()=>{const c=document.querySelector('#ssHtf');c.checked=true;c.dispatchEvent(new Event('change'))});await sl(500);
+await p.evaluate(()=>{const s=document.querySelector('#ssSess');s.value='lny';s.dispatchEvent(new Event('change'))});await sl(800);
+await p.screenshot({path:'/tmp/shots/ss4.png'});
+console.log(await p.evaluate(()=>document.querySelector('#ssBody').innerText.slice(0,400)));
+await p.evaluate(()=>{document.querySelector('#ssX').click()});await sl(300);console.log('hidden',await p.evaluate(()=>document.querySelector('#ss').hidden));
+console.log('errs',errs.join('|'));await b.close()})();

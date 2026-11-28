@@ -1,0 +1,11 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Access|WebSocket|Failed to load|fapi|fstream/.test(m.text()))errs.push('CE '+m.text().slice(0,160))});
+await p.evaluateOnNewDocument(()=>localStorage.setItem('td_lang','ar'));
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(4000);
+await p.select('#sym','PAXGUSDT');await sl(1500);await p.evaluate(()=>document.querySelector('#tfs button[data-tf="15m"]').click());await sl(8000);
+await p.evaluate(()=>{document.querySelector('#side').classList.add('open');document.querySelector('#tabs button[data-t=gold]').click()});await sl(2500);
+await p.screenshot({path:'/tmp/shots/ar_gold.png'});
+await p.evaluate(()=>{document.querySelector('#tabs button[data-t=data]').click()});await sl(2500);await p.screenshot({path:'/tmp/shots/ar_data2.png'});
+console.log(errs.join('\n'));await b.close()})();

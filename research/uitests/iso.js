@@ -1,0 +1,1 @@
+module.exports = async (p, keep) => { await p.evaluate((keep) => { const s = app.state; for (const k of Object.keys(s.ind)) s.ind[k] = keep.includes(k); for (const k of Object.keys(s.ict)) s.ict[k] = false; s.ind.ict = false; app.recomputeICT && app.recomputeICT(true); app.chart.cache = {}; app.chart.invalidate(); }, keep); };

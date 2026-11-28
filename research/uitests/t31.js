@@ -1,0 +1,10 @@
+const puppeteer=require('puppeteer-core');const iso=require('./iso.js');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(/gold-api|CORS/i.test(m.text()))errs.push('C '+m.text().slice(0,120))});
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(2500);
+await p.evaluate(()=>{app.state.symbol='PAXGUSDT';app.state.tf='15m';app.save()});await p.reload({waitUntil:'load'});await sl(7000);
+await p.evaluate(()=>{document.querySelector('#side').classList.add('open');document.querySelector('#tabs button[data-t=gold]').click()});
+await iso(p,['regime']);await p.evaluate(()=>{app.state.ind.regime=false;app.state.ind.gold=false;app.chart.invalidate();app.renderGold()});await sl(800);
+console.log(JSON.stringify(await p.evaluate(()=>({xau:app.xau,tag:app.goldSourceTag()}))));
+await p.screenshot({path:'/tmp/shots/gold_src.png'});console.log(errs.join('\n'));await b.close()})();

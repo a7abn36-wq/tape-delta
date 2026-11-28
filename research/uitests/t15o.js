@@ -1,0 +1,11 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Access|WebSocket|Failed to load|fapi|fstream/.test(m.text()))errs.push('CE '+m.text().slice(0,160))});
+await p.goto('http://localhost:8124/index.html',{waitUntil:'load'});await sl(4500);
+console.log(JSON.stringify(await p.evaluate(async()=>{const m=await import('./flow.js');const s=m.detectFlow(app.candles,app.ict,300);const c=app.candles;return {n:s.length,byKind:s.reduce((a,x)=>{a[x.kind]=(a[x.kind]||0)+1;return a},{}),sample:s.slice(-3).map(x=>({k:x.kind,d:x.dir,t:new Date(c[x.i].t).toISOString(),v:c[x.i].v,dl:c[x.i].d}))}})));
+await p.screenshot({path:'/tmp/shots/old_c.png'});
+await p.evaluate(()=>{const s=document.querySelector('#ctype');s.value='footprint';s.dispatchEvent(new Event('change'));});await sl(9000);
+console.log(JSON.stringify(await p.evaluate(async()=>{const m=await import('./flow.js');let tot=0,ex=null;for(const [ct,e] of app.ticks){const r=app.rowsFor(ct);if(!r)continue;const st=m.stackedImb(r);tot+=st.length;if(st.length&&!ex)ex={ct,st};}return {tot,ex}})));
+await p.screenshot({path:'/tmp/shots/old_fp.png'});
+console.log(errs.join('\n'));await b.close()})();

@@ -1,0 +1,14 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});p.on('pageerror',e=>console.log('E',e.message));
+await p.goto('http://localhost:8123/index.html');await sl(1500);
+await p.evaluate(()=>{app.state.symbol='PAXGUSDT';app.state.tf='30m';app.state.ind.wsk=true;app.state.ind.ict=true;for(const k of Object.keys(app.state.ict))app.state.ict[k]=false;app.state.ict.ob=true;app.state.zoneAlerts=false;app.save()});await p.reload({waitUntil:'load'});await sl(9000);
+await p.evaluate(()=>{app.state.ind.wsk=true;app.chart.invalidate()});
+await p.evaluate(()=>document.querySelector('#bRep').click());await sl(500);
+await p.evaluate(()=>document.querySelector('#rpBack').click());await sl(15000);
+console.log(await p.evaluate(()=>JSON.stringify([app.candles.length,app.replay.idx,document.querySelector('#rpMsg').textContent])));
+const st=async(n)=>{for(let i=0;i<n;i++)await p.evaluate(()=>app.replayStep());return p.evaluate(()=>{const r=app.replay;return JSON.stringify([r.idx,app.ict&&app.ict.ob.length,app.chart.sk&&app.chart.sk.seqs&&app.chart.sk.seqs.length,app.chart.sk&&app.chart.sk.seqs&&app.chart.sk.seqs.filter(s=>s.fills.length).length,app.visibleCandles().length])})};
+console.log(await st(1));console.log(await st(150));
+await p.evaluate(()=>{app.chart.view.barW=4;app.chart.view.right=app.replay.idx+4;app.chart.cache={};app.chart.invalidate()});await sl(600);
+await p.screenshot({path:'/tmp/shots/rp1.png'});
+console.log(await st(250));await p.evaluate(()=>{app.chart.view.right=app.replay.idx+4;app.chart.cache={};app.chart.invalidate()});await sl(600);await p.screenshot({path:'/tmp/shots/rp2.png'});await b.close()})();

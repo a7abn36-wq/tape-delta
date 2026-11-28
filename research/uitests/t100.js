@@ -1,0 +1,13 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});p.on('pageerror',e=>console.log('E',e.message));
+await p.goto('https://a7abn36-wq.github.io/tape-delta/');await sl(1500);
+const setup=(mode)=>p.evaluate((mode)=>{const s=app.state;for(const k of Object.keys(s.ind))s.ind[k]=false;for(const k of Object.keys(s.ict))s.ict[k]=false;s.ind.ict=mode==='ob';s.ict.ob=mode==='ob';s.ind.wsk=mode==='sk';s.symbol='PAXGUSDT';s.tf='30m';s.zoneAlerts=false;app.save()},mode);
+await setup('ob');await p.reload({waitUntil:'load'});await sl(9000);await setup('ob');
+await p.evaluate(()=>document.querySelector('#bRep').click());await sl(300);
+await p.evaluate(()=>document.querySelector('#rpBack').click());await sl(15000);
+for(let i=0;i<400;i++)await p.evaluate(()=>app.replayStep());
+await p.evaluate(()=>{app.chart.view.barW=4;app.chart.view.right=app.replay.idx+4;app.chart.cache={};app.recomputeICT(true);app.chart.invalidate();document.querySelector('#replaybar').style.bottom='4px'});await sl(700);
+console.log(await p.evaluate(()=>JSON.stringify([app.replay.idx,app.candles.length,app.ict.ob.length])));await p.screenshot({path:'/tmp/shots/lrp_ob.png'});
+await setup('sk');await p.evaluate(()=>{app.recomputeICT(true);app.chart.skK=null;app.chart.view.barW=4;app.chart.cache={};app.chart.invalidate()});await sl(700);
+console.log(await p.evaluate(()=>JSON.stringify([app.chart.sk.seqs.map(s=>[s.d,s.status,s.fills.length])])));await p.screenshot({path:'/tmp/shots/lrp_sk.png'});await b.close()})();

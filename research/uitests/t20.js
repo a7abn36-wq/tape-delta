@@ -1,0 +1,10 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(4500);
+await p.evaluate(()=>{document.querySelector('#side').classList.add('open');document.querySelector('#tabs button[data-t=mtf]').click()});await sl(6000);
+console.log(JSON.stringify(await p.evaluate(()=>({lv:app.levels,po3:app.mtf&&app.mtf.po3,rows:app.mtf&&app.mtf.rows&&app.mtf.rows.map(r=>[r.tf,r.st&&r.st.kind,r.ema,r.pos]),err:app.mtf&&app.mtf.err}))));
+await p.screenshot({path:'/tmp/shots/mtf.png'});
+await p.evaluate(()=>{setLangTest&&0}).catch(()=>{});
+console.log(errs.join('\n'));await b.close()})();

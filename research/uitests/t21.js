@@ -1,0 +1,15 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(2000);
+await p.evaluate(()=>{app.state.symbol='PAXGUSDT';app.state.tf='1h';app.save()});await p.reload({waitUntil:'load'});await sl(6000);
+const gl=()=>p.evaluate(()=>{const g=app.goldLevels();return g&&[g.levels.length,g.times.length]});
+console.log('on',await gl());await p.screenshot({path:'/tmp/shots/gl_on.png'});
+await p.evaluate(()=>{app.openIndicators();const s=document.querySelector('#sheetB');const g=[...s.querySelectorAll('.grp')].find(x=>/Gold lines|خطوط الدهب/.test(x.textContent));s.scrollTop=g.offsetTop-60});await sl(400);
+await p.screenshot({path:'/tmp/shots/gl_panel.png'});
+await p.evaluate(()=>{document.querySelector('input[data-k=goldAtr]').click();document.querySelector('input[data-k=goldTimes]').click()});await sl(300);
+console.log('off',await gl());
+await p.evaluate(()=>{document.querySelector('#sheet [data-close]')?.click()});
+await p.evaluate(()=>{document.querySelector('input[data-k=goldAtr]').click()});console.log('atr back',await gl());
+console.log(errs.join('\n'));await b.close()})();

@@ -1,0 +1,10 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+p.on('console',m=>{if(m.type()==='error')errs.push('C '+m.text().slice(0,150))});
+await p.goto('http://localhost:8123/index.html');await sl(3000);await p.evaluate(()=>document.querySelector('#bBm').click());await sl(1500);
+await p.select('#bmSrc','okx');await sl(50000);
+console.log(await p.evaluate(()=>JSON.stringify({chips:document.querySelector('#bmChips').textContent,lbl:document.querySelector('#bmLbl').textContent,snaps:app.bm.lm.snaps.length,tr:app.bm.trades.length,err:app.bm.lm.err})));
+await p.screenshot({path:'/tmp/shots/bm5.png'});
+await p.select('#bmSym','ETHUSDT');await sl(15000);console.log(await p.evaluate(()=>JSON.stringify({sym:app.bm.sym,snaps:app.bm.lm.snaps.length,err:app.bm.lm.err})));
+console.log('errs',errs.join('|'));await b.close()})();

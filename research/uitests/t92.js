@@ -1,0 +1,11 @@
+const puppeteer=require('puppeteer-core');const iso=require('./iso.js');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});p.on('pageerror',e=>console.log('E',e.message));
+await p.goto('http://localhost:8123/index.html');await sl(1500);
+await p.evaluate(()=>{app.state.symbol='PAXGUSDT';app.state.tf='30m';app.state.ind.wsk=true;app.save()});await p.reload({waitUntil:'load'});await sl(9000);
+await iso(p,['wsk']);
+const r=await p.evaluate(()=>{const ch=app.chart,R=ch.sk;ch.view.barW=5;const q=R.seqs.filter(s=>s.fills.length&&s.fills[0].mode==='E1').slice(-1)[0]||R.seqs.filter(s=>s.fills.length).slice(-1)[0];if(!q)return 'none';const i=Math.round(ch.idxOfT(q.fills[q.fills.length-1].tEnd))+25;ch.view.right=i;ch.cache={};ch.invalidate();return [q.status,q.fills.map(f=>[f.mode,f.f,f.out])]});console.log(JSON.stringify(r));await sl(800);
+await p.screenshot({path:'/tmp/shots/sk3.png'});
+await p.evaluate(()=>{app.state.ind.wsk=true;app.chart.view.right=app.candles.length+5;app.chart.view.barW=3;app.openIndicators&&app.openIndicators()});await sl(800);
+await p.evaluate(()=>{const d=document.querySelector('#sheetB');d.scrollTop=0;const el=[...d.querySelectorAll('.grp')].find(x=>x.textContent.includes('Wolf SK'));el&&el.scrollIntoView()});await sl(500);await p.screenshot({path:'/tmp/shots/sk4.png'});
+await b.close()})();

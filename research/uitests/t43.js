@@ -1,0 +1,14 @@
+const puppeteer=require('puppeteer-core');const iso=require('./iso.js');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(5000);
+await p.select('#sym','__search');await sl(2500);
+await p.type('#symQ','PEPE');await sl(600);
+await p.screenshot({path:'/tmp/shots/sym_search.png'});
+await p.evaluate(()=>document.querySelector('#symL [data-p="PEPEUSDT"]').click());await sl(7000);
+await iso(p,[]);await p.evaluate(()=>{const s=app.state;s.ind.delta=false;s.ind.cvd=false;s.ind.scvd=false;app.chart.invalidate()});await sl(800);
+console.log(await p.evaluate(()=>JSON.stringify({sym:app.state.symbol,n:app.candles.length,last:app.candles.at(-1).c,src:app.src&&app.src.label,extra:app.state.extraSyms,val:document.querySelector('#sym').value})));
+await p.screenshot({path:'/tmp/shots/sym_pepe.png'});
+await p.reload({waitUntil:'load'});await sl(7000);console.log('after reload',await p.evaluate(()=>app.state.symbol+' '+document.querySelector('#sym').value+' '+app.candles.length));
+console.log(errs.join('\n'));await b.close()})();

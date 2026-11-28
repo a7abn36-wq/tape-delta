@@ -1,0 +1,4 @@
+const puppeteer=require('puppeteer-core');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-gpu'],headless:'new'});
+const p=await b.newPage();await p.goto('http://localhost:8123/index.html',{waitUntil:'load'});await sl(5000);
+console.log(JSON.stringify(await p.evaluate(async()=>{const {wilderATR}=await import('./ict.js');const c=app.candles,n=c.length,A=wilderATR(c)[n-1];const out=[n,A];for(const W of [40,60,90,120]){const core=c.slice(n-W,n-8);let hi=-1e9,lo=1e9;core.forEach(x=>{hi=Math.max(hi,x.h);lo=Math.min(lo,x.l)});const tol=0.6*A;let tl=0,th=0,a=-9,bb=-9;core.forEach((x,i)=>{if(x.l<=lo+tol&&i-a>=3){tl++;a=i}if(x.h>=hi-tol&&i-bb>=3){th++;bb=i}});out.push([W,+((hi-lo)/A).toFixed(1),tl,th])}return out})));await b.close()})();

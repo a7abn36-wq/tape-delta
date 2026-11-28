@@ -1,0 +1,10 @@
+const puppeteer=require('puppeteer-core');const iso=require('./iso.js');const sl=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8123/index.html');await sl(3000);
+await p.evaluate(()=>{app.state.symbol='PAXGUSDT';app.state.tf='15m';app.save()});await p.reload({waitUntil:'load'});await sl(7000);
+console.log(await p.evaluate(()=>app.state.symbol+' '+app.state.tf));
+await iso(p,['bwg','absorb']);await sl(4000);await p.screenshot({path:'/tmp/shots/g1.png'});
+console.log('markers',await p.evaluate(()=>app.chart.bw&&app.chart.bw.length));
+await p.evaluate(()=>document.querySelector('#bSt').click());await sl(20000);await p.screenshot({path:'/tmp/shots/g2.png'});
+console.log('errs',errs.join('|'));await b.close()})();
