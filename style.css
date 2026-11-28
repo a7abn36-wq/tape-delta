@@ -112,3 +112,25 @@ body.bgimg #top,body.bgimg #tools{background:rgba(12,16,24,.86)}
 :root:not(.light) .u{text-shadow:0 0 5px #00ffa355}:root:not(.light) .d{text-shadow:0 0 5px #ff2d5555}
 :root:not(.light) .cpm.me{background:#0b2a44;border:1px solid #2d9bff88}:root:not(.light) .cpm.ai{background:#0d1a2b;border:1px solid #00f0ff44}
 :root:not(.light) .cpm.tool{border-color:#c24dff88;color:#e3b3ff}:root:not(.light) .cpm.err,:root:not(.light) .cperr{color:#ff5470}
+/* Black Wolf AI tab only: neon palette, scoped so the rest of the platform keeps the v63 look */
+#tabs button.bwai{color:#00f0ff;text-shadow:0 0 6px #00f0ff99;font-weight:700;letter-spacing:.02em}
+#tabs button.bwai.on{border-color:#00f0ff;box-shadow:0 2px 6px -3px #00f0ff;background:#00f0ff14}
+#pane-cp{background:#06090f}
+#pane-cp .cphd{display:flex;flex-direction:column;gap:1px;padding:2px 0 4px;border-bottom:1px solid #00f0ff55}
+#pane-cp .cpn{font-weight:800;letter-spacing:.12em;font-size:14px;color:#00f0ff;text-shadow:0 0 8px #00f0ff88}#pane-cp .cpn b{color:#ff2df0;text-shadow:0 0 8px #ff2df088}
+#pane-cp .cpsub{font-size:10.5px;color:#9fe8ff}
+#pane-cp select,#pane-cp input,#pane-cp textarea{background:#0a1220;color:#f2f8ff;border-color:#00f0ff44}
+#pane-cp select:focus,#pane-cp input:focus,#pane-cp textarea:focus{border-color:#00f0ff;box-shadow:0 0 7px #00f0ff66;outline:0}
+#pane-cp .btn{background:#0a1220;color:#00f0ff;border-color:#00f0ff66;text-shadow:0 0 5px #00f0ff55}
+#pane-cp .btn:hover{border-color:#00f0ff;box-shadow:0 0 8px #00f0ff66}
+#pane-cp .btn.on{background:#00f0ff;color:#02060c;text-shadow:none;box-shadow:0 0 10px #00f0ff99;font-weight:700}
+#pane-cp .cpq .btn{color:#39ff9c;border-color:#39ff9c66;text-shadow:0 0 5px #39ff9c55}
+#pane-cp .cplog{border-color:#00f0ff33;background:#04070c}
+#pane-cp .cpm.me{background:#0b2a44;border:1px solid #2d9bff;color:#e8f6ff;box-shadow:0 0 6px #2d9bff44}
+#pane-cp .cpm.ai{background:#0a1626;border:1px solid #00f0ff66;color:#f2f8ff;box-shadow:0 0 6px #00f0ff33}
+#pane-cp .cpwho{font-size:10px;font-weight:800;letter-spacing:.1em;color:#00f0ff;text-shadow:0 0 5px #00f0ff88}
+#pane-cp .cpm.ai b{color:#39ff9c;text-shadow:0 0 5px #39ff9c66}
+#pane-cp .cpm.tool{border:1px dashed #c24dff;color:#e3a8ff;background:#14081f;opacity:1;text-shadow:0 0 4px #c24dff66}
+#pane-cp .cpm.sys{color:#9fe8ff;opacity:.9}
+#pane-cp .cpm.err{border:1px solid #ff2d55;color:#ff5470;background:#1c070d;box-shadow:0 0 7px #ff2d5555}#pane-cp .cperr{color:#ff5470}
+#pane-cp .note,#pane-cp .muted{color:#9fb8d6}

@@ -1,4 +1,4 @@
-// Wolf Copilot: bring-your-own-key AI assistant that sees the chart and operates the platform through tools.
+// Black Wolf AI: bring-your-own-key AI assistant that sees the chart and operates the platform through tools.
 // The key lives only in this browser (localStorage) and is sent only to the provider the user picks. Never in the repo.
 // Providers listed here answered a browser CORS preflight from github.io when checked (see PROVIDERS note).
 import { backtest, stats as btStats } from './backtest.js';
@@ -37,7 +37,7 @@ export const TOOLS = [
   ['set_layer', 'Turn a chart layer on or off. Keys: ' + LAYERS.join(', '), { layer: { type: 'string' }, on: { type: 'boolean' } }, ['layer', 'on']],
   ['draw_hline', 'Draw a horizontal line at a price (cyan, tagged AI).', { price: { type: 'number' } }, ['price']],
   ['draw_text', 'Draw a short text label at a price on the last candle.', { price: { type: 'number' }, text: { type: 'string' } }, ['price', 'text']],
-  ['clear_ai_drawings', 'Remove the lines and labels the copilot drew on this symbol.', {}],
+  ['clear_ai_drawings', 'Remove the lines and labels Black Wolf AI drew on this symbol.', {}],
   ['read_skill', 'Load a skill (instructions) by name: ' + Object.keys(SKILLS).join(', '), { name: { type: 'string' } }, ['name']],
 ].map(([name, description, properties, required]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required: required || [] } } }));
 
@@ -107,7 +107,7 @@ export function renderCopilot(app) {
   const el = document.querySelector('#pane-cp'); if (!el) return; const ar = isAr(), T = (e, x) => ar ? x : e, st = app.state.ai ||= { prov: 'gemini', model: '', base: '' }; app.cpHist ||= []; app.cpLog ||= [];
   const P = PROVIDERS[st.prov] || PROVIDERS.gemini, model = st.model || P.model, hasKey = st.prov === 'mock' || !!getKey(st.prov);
   const quick = [[T('Read the chart', 'اقرا الشارت'), 'Read the chart state and describe what is on it. Facts only.'], [T('Explain my layers', 'اشرحلي الطبقات'), 'Explain each layer that is on right now and what it does and does not tell me.'], [T('Gann wheel stats', 'قياس عجلة Gann'), 'Turn on the Gann wheel, then report its measured per-angle stats against the baseline.'], [T('Astro touch test', 'اختبار الفلك'), 'Turn on the astro layer and report the touch test result.'], [T('Run backtest', 'شغل باكتست'), 'Run the backtest on the visible candles and explain the numbers honestly.'], [T('Switch to 1h', 'حوّل 1س'), 'Switch the chart to the 1h timeframe.']];
-  el.innerHTML = `<div class="cp">
+  el.innerHTML = `<div class="cp"><div class="cphd"><span class="cpn">BLACK WOLF <b>AI</b></span><span class="cpsub">${T('sees your chart · NOT PROVEN · no predictions', 'بيشوف الشارت · مش مثبت · مفيش توقعات')}</span></div>
     <div class="cprow"><select id="cpProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${k === st.prov ? 'selected' : ''}>${v.name}${v.free ? ' · free tier' : ''}</option>`).join('')}</select><input id="cpModel" placeholder="model" value="${esc(model)}" autocapitalize="off" spellcheck="false"></div>
     ${st.prov === 'custom' ? `<div class="cprow"><input id="cpBase" placeholder="https://.../v1" value="${esc(st.base || '')}" autocapitalize="off" spellcheck="false"></div>` : ''}
     ${st.prov === 'mock' ? '' : `<div class="cprow"><input id="cpKey" type="password" placeholder="${hasKey ? T('key saved in this browser', 'المفتاح متخزن في المتصفح ده') : T('paste your own API key', 'الصق مفتاح API بتاعك')}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="cpSave">${T('Save', 'حفظ')}</button>${hasKey ? `<button class="btn" id="cpForget">${T('Forget', 'امسح')}</button>` : ''}</div>`}
@@ -126,7 +126,7 @@ export function renderCopilot(app) {
   el.querySelector('#cpClear').onclick = () => { app.cpLog = []; app.cpHist = []; renderCopilot(app); };
   const send = async txt => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = st.prov === 'mock' ? 'x' : getKey(st.prov); if (!key) { stat.textContent = T('Paste and save a key first.', 'الصق المفتاح واحفظه الأول.'); return; } if (st.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL.', 'اكتب الـURL.'); return; }
     app.cpBusy = true; stat.textContent = T('thinking...', 'بيفكر...'); add('me', fmtMsg(txt)); el.querySelector('#cpIn').value = '';
-    try { await turn(app, app.cpHist, txt, { prov: st.prov, key, model: st.model || PROVIDERS[st.prov].model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'text') add('ai', fmtMsg(ev.text)); }); stat.textContent = ''; }
+    try { await turn(app, app.cpHist, txt, { prov: st.prov, key, model: st.model || PROVIDERS[st.prov].model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
     catch (e) { add('err', esc(e.message || String(e))); stat.textContent = e.kind === 'rate' ? T('rate limited', 'اتعدّى الحد') : ''; if (app.cpHist.length && app.cpHist[app.cpHist.length - 1].role === 'user') app.cpHist.pop(); }
     finally { app.cpBusy = false; } };
   el.querySelector('#cpSend').onclick = () => send(el.querySelector('#cpIn').value);
