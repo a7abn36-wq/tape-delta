@@ -1,0 +1,140 @@
+// Overlays: algo regime ribbon + volatility strip, Gann tools (fan, time/price square, Square of 9, wheel), astro planetary lines.
+// Everything is DERIVED from candles that are already on screen (c = visible candles, which in Replay stop at the cursor), so nothing here looks ahead.
+// Nothing here is a signal. Gann and astro claims are NOT PROVEN. See the honest notes in the Indicators sheet.
+import { isAr } from './i18n.js';
+import { adxSeries } from './regime.js';
+import { wilderATR } from './ict.js';
+
+export const OVD = { fanScale: 0.5, turn: 0.02, helio: false, N: 3, stats: true, bodies: { Moon: true, Sun: true, Mercury: true, Venus: true, Mars: true, Jupiter: false, Saturn: false }, asp: { 0: true, 180: true, 90: false, 120: false }, units: {} };
+const BODIES = ['Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+const SYM = { Moon: '☽', Sun: '☉', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄' };
+const COL = { Moon: '#e8eef8', Sun: '#ffd34a', Mercury: '#4fc3f7', Venus: '#ff7eb6', Mars: '#ff6b6b', Jupiter: '#39ff9c', Saturn: '#b48cff' };
+const ASYM = { 0: '☌', 180: '☍', 90: '□', 120: '△' };
+export const OV_BODIES = BODIES; export const OV_SYM = SYM; export const OV_COL = COL;
+const rev = x => { x %= 360; return x < 0 ? x + 360 : x };
+const n180 = x => { x = rev(x); return x > 180 ? x - 360 : x };
+const mod = (a, m) => { const r = a % m; return r < 0 ? r + m : r };
+
+// ---------- astronomy engine (vendored, MIT, loaded only when the astro layer is on) ----------
+let loadSt = 0; // 0 none, 1 loading, 2 ready, -1 failed
+export function astroState() { return globalThis.Astronomy ? 2 : loadSt; }
+export function ensureAstro(done) {
+  if (globalThis.Astronomy) return true; if (loadSt === 1 || loadSt === -1) return false; loadSt = 1;
+  const s = document.createElement('script'); s.src = './astronomy.browser.min.js'; s.onload = () => { loadSt = 2; done && done(); }; s.onerror = () => { loadSt = -1; done && done(); }; document.head.appendChild(s); return false;
+}
+const LC = new Map();
+function lonAt(body, t, helio) {
+  const A = globalThis.Astronomy, tm = Math.round(t / 60e3) * 60e3, key = body + (helio ? 'h' : 'g') + tm; let v = LC.get(key); if (v !== undefined) return v;
+  const d = new Date(tm);
+  if (body === 'Moon') v = A.EclipticGeoMoon(d).lon; else if (body === 'Sun') v = A.SunPosition(d).elon;
+  else if (helio) v = A.Ecliptic(A.HelioVector(A.Body[body], d)).elon; else v = A.Ecliptic(A.GeoVector(A.Body[body], d, true)).elon;
+  v = rev(v); if (LC.size > 80000) LC.clear(); LC.set(key, v); return v;
+}
+
+// ---------- algo: regime + volatility per candle (no look-ahead: value at i uses bars <= i) ----------
+function regimeSeries(c) {
+  const n = c.length, adx = adxSeries(c), atr = wilderATR(c), kind = new Int8Array(n), pct = new Float32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    if (i >= 20 && isFinite(adx[i])) { const net = Math.abs(c[i].c - c[i - 20].c); let p = 0; for (let k = i - 19; k <= i; k++) p += Math.abs(c[k].c - c[k - 1].c); const er = p ? net / p : 0;
+      kind[i] = adx[i] >= 25 && er >= 0.3 ? (c[i].c > c[i - 20].c ? 1 : 2) : (adx[i] < 20 && er < 0.25 ? 3 : 4); } // 1 trend up, 2 trend down, 3 range, 4 transition, 0 unknown
+    if (i >= 100 && isFinite(atr[i])) { let le = 0, cnt = 0; for (let k = i - 99; k <= i; k++) if (isFinite(atr[k])) { cnt++; if (atr[k] <= atr[i]) le++; } if (cnt) pct[i] = le / cnt; }
+  }
+  return { kind, pct };
+}
+
+// ---------- gann: confirmed pivots, zigzag anchor (needs 5 bars after the pivot, so never uses the future) ----------
+function zigzag(c, atr) {
+  const n = c.length, L = 5, pv = []; if (n < 40) return [];
+  for (let i = Math.max(L, n - 700); i < n - L; i++) { let hi = true, lo = true; for (let k = 1; k <= L; k++) { if (c[i].h <= c[i - k].h || c[i].h < c[i + k].h) hi = false; if (c[i].l >= c[i - k].l || c[i].l > c[i + k].l) lo = false; if (!hi && !lo) break; } if (hi) pv.push({ i, p: c[i].h, type: 'H' }); else if (lo) pv.push({ i, p: c[i].l, type: 'L' }); }
+  const z = []; for (const q of pv) { const l = z[z.length - 1]; if (l && l.type === q.type) { if ((q.type === 'H' && q.p > l.p) || (q.type === 'L' && q.p < l.p)) z[z.length - 1] = q; } else if (!l || Math.abs(q.p - l.p) >= 2 * (atr[q.i] || 0)) z.push(q); }
+  return z;
+}
+const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0 };
+function gannAnchor(c, ch, back) {
+  const lc = c[c.length - 1], key = c.length + ':' + lc.t + ':' + back; if (ch._gk === key) return ch._ga;
+  const atr = wilderATR(c), z = zigzag(c, atr); let r = null;
+  if (z.length >= 2 + back) { const a = z[z.length - 1 - back], o = z[z.length - 2 - back], rg = []; for (let k = Math.max(0, a.i - 100); k <= a.i; k++) rg.push(c[k].h - c[k].l); r = { a, o, rng: med(rg), d: a.type === 'L' ? 1 : -1 }; }
+  ch._gk = key; ch._ga = r; return r;
+}
+
+// ---------- astro: lines, crossings, touch test ----------
+function niceUnit(x) { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; }
+function unitFor(app, c, ov) { const k = app.state.symbol + ':' + ov.turn; if (!ov.units[k]) ov.units[k] = niceUnit(c[c.length - 1].c * ov.turn / 360); return ov.units[k]; }
+function lineSeries(c, i0, i1, tf, ov, bodies) {
+  const span = i1 - i0 + 1, st = Math.max(1, Math.ceil(span / 500)), out = {}; const idx = []; for (let i = i0; i <= i1; i += st) idx.push(i); if (idx[idx.length - 1] !== i1) idx.push(i1);
+  for (const b of bodies) { const U = []; let prev = null, acc = 0, alias = false; for (const i of idx) { const l = lonAt(b, c[i].t + tf / 2, ov.helio && b !== 'Moon'); if (prev === null) acc = l; else { const d = n180(l - prev); if (Math.abs(d) > 100) alias = true; acc += d; } prev = l; U.push(acc); } out[b] = { idx, U, alias }; }
+  return out;
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function touchStats(app, c, ov, unit, tf, ch) {
+  const n = c.length, N = ov.N, bodies = BODIES.filter(b => ov.bodies[b]), key = [n, c[n - 1].t, unit, N, ov.helio, bodies.join()].join('|'); if (ch._tsK === key) return ch._ts;
+  const j0 = Math.max(2, n - 1100), turn = 360 * unit, P = {}; let skip = [];
+  for (const b of bodies) { const arr = new Float64Array(n); let prev = null, acc = 0, bad = false; for (let j = j0 - 1; j < n; j++) { const l = lonAt(b, c[j].t + tf / 2, ov.helio && b !== 'Moon'); if (prev === null) acc = l; else { const d = n180(l - prev); if (Math.abs(d) > 100) bad = true; acc += d; } prev = l; arr[j] = acc * unit; } if (bad) skip.push(b); else P[b] = arr; }
+  const use = Object.keys(P), run = ph => { let t = 0, bo = 0; for (const b of use) { const p = P[b]; for (let j = j0; j < n - N; j++) { const pc = c[j - 1].c, L = mod(p[j] + ph - pc, turn) < turn / 2 ? pc + mod(p[j] + ph - pc, turn) : pc + mod(p[j] + ph - pc, turn) - turn, s = pc - L; if (s === 0) continue; if ((s > 0 && c[j].l <= L) || (s < 0 && c[j].h >= L)) { t++; if ((c[j + N].c - L) * s > 0) bo++; } } } return [t, bo]; };
+  const [t0, b0] = run(0); const rnd = mulberry(12345), rates = [], tcs = []; if (t0) for (let r = 0; r < 100; r++) { const [t, b] = run(rnd() * turn); if (t) { rates.push(b / t); tcs.push(t); } }
+  const mean = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : NaN, sd = rates.length ? Math.sqrt(rates.reduce((a, b) => a + (b - mean) ** 2, 0) / rates.length) : NaN, real = t0 ? b0 / t0 : NaN;
+  const pr = rates.length ? rates.filter(x => x >= real).length / rates.length : NaN;
+  const R = { touches: t0, bounce: b0, real, mean, sd, pr, shifts: rates.length, bars: n - j0, skip, N }; ch._tsK = key; ch._ts = R; return R;
+}
+
+// ---------- drawing ----------
+export function drawOV(ch, g, c, th, i0, i1) {
+  const app = ch.app, ind = app.state.ind, ov = app.state.ov ||= JSON.parse(JSON.stringify(OVD)); for (const k in OVD) if (ov[k] === undefined) ov[k] = JSON.parse(JSON.stringify(OVD[k]));
+  const any = ind.ovRegime || ind.ovVol || ind.gFan || ind.gSq || ind.gSo9 || ind.gWheel || ind.astro; if (!any || c.length < 30) return;
+  const ar = isAr(), tf = app.tfMs(), mh = ch.lay.mainH, bw = ch.view.barW, tags = [], X = i => ch.xOf(i), Y = p => ch.ymap(p), fmt = p => String(+p.toFixed(p < 1 ? 4 : 2));
+  g.save(); g.beginPath(); g.rect(0, 0, ch.plotW, mh); g.clip();
+  const lo = Math.max(0, i0 - 1), hi = Math.min(c.length - 1, i1 + 1);
+  // regime ribbon + volatility strip
+  if (ind.ovRegime || ind.ovVol) {
+    const key = c.length + ':' + c[c.length - 1].t + ':' + c[0].t; if (ch._rgK !== key) { ch._rgK = key; ch._rg = regimeSeries(c); } const R = ch._rg;
+    const rc = [null, '#1fbf75', '#e5484d', '#e6b84a', '#6f7a8c'], y0 = mh - 17;
+    if (ind.ovRegime) { for (let i = lo; i <= hi; i++) { const k = R.kind[i]; if (!k) continue; g.fillStyle = rc[k]; g.globalAlpha = .9; g.fillRect(X(i) - bw / 2, y0, bw + .6, 6); } g.globalAlpha = 1; const k = R.kind[c.length - 1]; tags.push([ar ? 'ريبون النظام: ' + ['', 'ترند صاعد', 'ترند هابط', 'رينج', 'انتقال'][k] + ' · مشتق · وصف مش إشارة' : 'REGIME ribbon: ' + ['', 'trend up', 'trend down', 'range', 'transition'][k] + ' · DERIVED · describes, not a signal', '#e6b84a']); }
+    if (ind.ovVol) { const y1 = ind.ovRegime ? mh - 10 : mh - 10; for (let i = lo; i <= hi; i++) { const p = R.pct[i]; if (p < 0) continue; g.fillStyle = `hsl(${Math.round(210 - p * 200)},75%,${40 + p * 12}%)`; g.fillRect(X(i) - bw / 2, y1, bw + .6, 6); } const p = R.pct[c.length - 1]; tags.push([ar ? 'شريط التذبذب: ' + (p < 0 ? 'داتا قليلة' : Math.round(p * 100) + '% من آخر 100 شمعة (ATR)') + ' · مشتق' : 'VOLATILITY strip: ' + (p < 0 ? 'not enough data' : 'ATR at ' + Math.round(p * 100) + 'th pct of last 100 bars') + ' · DERIVED', '#4fc3f7']); }
+  }
+  // gann
+  const needG = ind.gFan || ind.gSq || ind.gSo9 || ind.gWheel; const A = needG ? gannAnchor(c, ch, ov.anc || 0) : null;
+  if (needG && !A) tags.push([ar ? 'Gann: مفيش سوينج مؤكد لسه' : 'Gann: no confirmed swing yet', '#c8d0dc']);
+  if (A) {
+    const a = A.a, o = A.o, d = A.d, unit = ov.fanScale * A.rng, xa = X(a.i), R = Math.abs(a.p - o.p), last = c.length - 1;
+    const ln = (x1, p1, x2, p2, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); g.moveTo(x1, Y(p1)); g.lineTo(x2, Y(p2)); g.stroke(); g.setLineDash([]); };
+    const dot = (x, p, col) => { g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.arc(x, Y(p), 4, 0, 7); g.fill(); g.stroke(); };
+    if (ind.gFan && unit > 0) { const xr = ch.plotW + 20, nb = (xr - xa) / bw; const rt = [[4, '4x1'], [3, '3x1'], [2, '2x1'], [1, '1x1'], [1 / 2, '1x2'], [1 / 3, '1x3'], [1 / 4, '1x4']];
+      for (const [r, nm] of rt) { const col = r === 1 ? '#ffd34a' : r > 1 ? '#4fc3f7' : '#ff9f43'; ln(xa, a.p, xr, a.p + d * r * unit * nb, col, r === 1 ? 1.8 : 1, r === 1 ? [] : [5, 3]); const py = a.p + d * r * unit * Math.max(0, (Math.min(ch.plotW - 4, xr) - xa) / bw); g.fillStyle = col; g.font = '9px system-ui'; g.textAlign = 'right'; const yy = Y(py); if (yy > 12 && yy < mh - 4) g.fillText(nm, ch.plotW - 3, yy - 2); }
+      dot(xa, a.p, '#ffd34a'); tags.push([ar ? `مروحة Gann من ${d > 0 ? 'قاع' : 'قمة'} ${fmt(a.p)} · 1x1 = ${fmt(unit)} لكل شمعة (اختيار حر) · مش مثبت` : `Gann FAN from swing ${d > 0 ? 'low' : 'high'} ${fmt(a.p)} · 1x1 = ${fmt(unit)}/bar (free choice) · NOT PROVEN`, '#ffd34a']); }
+    if (ind.gSq && unit > 0) { const T = R / unit, x2 = X(a.i + T), yb = a.p + d * R; g.fillStyle = 'rgba(255,211,74,.05)'; g.fillRect(Math.min(xa, x2), Math.min(Y(a.p), Y(yb)), Math.abs(x2 - xa), Math.abs(Y(yb) - Y(a.p)));
+      for (const f of [0, 1]) ln(xa, a.p + d * R * f, x2, a.p + d * R * f, '#ffd34a', 1, [2, 3]);
+      for (const f of [.25, .5, .75]) { ln(xa, a.p + d * R * f, x2, a.p + d * R * f, 'rgba(255,211,74,.55)', 1, [1, 4]); g.fillStyle = '#ffd34a'; g.font = '9px system-ui'; g.textAlign = 'left'; g.fillText(Math.round(f * 100) + '%', Math.max(2, xa) + 2, Y(a.p + d * R * f) - 2); }
+      for (const f of [.25, .5, .75, 1, 1.5, 2]) { const x = X(a.i + T * f); ln(x, a.p, x, yb, f === 1 ? '#ffd34a' : 'rgba(255,211,74,.5)', f === 1 ? 1.4 : 1, f === 1 ? [] : [1, 4]); g.fillStyle = '#ffd34a'; g.font = '9px system-ui'; g.textAlign = 'center'; if (x > 6 && x < ch.plotW - 6) g.fillText(Math.round(f * 100) + '%', x, Y(yb) + (d > 0 ? -4 : 10)); }
+      tags.push([ar ? `مربع زمن/سعر: مدى السوينج ${fmt(R)} = ${Math.round(T)} شمعة بمقياس 1x1 · الخط 100% = وقت متساوي · مش مثبت` : `TIME/PRICE square: swing ${fmt(R)} = ${Math.round(T)} bars at the 1x1 scale · 100% line = time equals price · NOT PROVEN`, '#ffd34a']); }
+    if (ind.gSo9 && a.p > 0) { const s = Math.sqrt(a.p); let cnt = 0; for (let k = -8; k <= 8; k++) { if (!k) continue; const q = s + k * 0.25; if (q <= 0) continue; const p = q * q, y = Y(p); const card = Math.abs(k) % 2 === 0; if (y < -2 || y > mh + 2) continue; cnt++; ln(Math.max(0, xa), p, ch.plotW, p, card ? 'rgba(176,97,255,.85)' : 'rgba(176,97,255,.4)', card ? 1.2 : 1, card ? [] : [2, 4]); g.fillStyle = '#c792ea'; g.font = '9px system-ui'; g.textAlign = 'left'; g.fillText('SQ9 ' + (k > 0 ? '+' : '-') + Math.abs(k) * 45 + '° ' + fmt(p), 4, y - 2); }
+      dot(xa, a.p, '#c792ea'); tags.push([ar ? `Square of 9 حوالين ${fmt(a.p)}: مستويات كل 45° (الحساب نفسه حقيقي، تأثيره على السعر مش مثبت)` : `SQUARE OF 9 around ${fmt(a.p)}: levels every 45° (the maths is exact, price respecting it is NOT PROVEN)`, '#c792ea']); }
+    if (ind.gWheel && a.p > 0) { const cx = ch.plotW - 52, cy = mh - 70, r = 36, ang = p => rev(Math.sqrt(p) * 180), aa = ang(a.p), na = ang(c[last].c), pt = (an, rr) => [cx + rr * Math.sin(an * Math.PI / 180), cy - rr * Math.cos(an * Math.PI / 180)];
+      g.fillStyle = 'rgba(8,12,20,.78)'; g.beginPath(); g.arc(cx, cy, r + 12, 0, 7); g.fill(); g.strokeStyle = 'rgba(200,210,230,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, r * .55, 0, 7); g.stroke();
+      for (let k = 0; k < 8; k++) { const [x1, y1] = pt(k * 45, r * .55), [x2, y2] = pt(k * 45, r); g.strokeStyle = k % 2 ? 'rgba(200,210,230,.3)' : 'rgba(200,210,230,.7)'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); const [lx, ly] = pt(k * 45, r + 7); g.fillStyle = '#9aa7bd'; g.font = '8px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (k % 2 === 0) g.fillText(k * 45, lx, ly); }
+      for (const [an, col, rr] of [[aa, '#ffd34a', r], [na, '#ffffff', r * .8]]) { const [x, y] = pt(an, rr); g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } g.textBaseline = 'alphabetic';
+      g.fillStyle = '#e6edf7'; g.font = '9px system-ui'; g.textAlign = 'center'; g.fillText(ar ? 'عجلة السعر' : 'PRICE WHEEL', cx, cy - r - 15);
+      tags.push([ar ? `عجلة: أصفر = زاوية سعر السوينج ${Math.round(aa)}° · أبيض = السعر الحالي ${Math.round(na)}° (الزاوية = √السعر×180 باقي 360) · وصف بس` : `WHEEL: yellow = swing price angle ${Math.round(aa)}° · white = now ${Math.round(na)}° (angle = √price×180 mod 360) · descriptive only`, '#e6edf7']); }
+  }
+  // astro lines + crossings + touch test
+  if (ind.astro) {
+    const st = astroState(); if (st !== 2) { ensureAstro(() => ch.invalidate()); tags.push([st === -1 ? (ar ? 'Astro: فشل تحميل مكتبة الفلك' : 'Astro: ephemeris library failed to load') : (ar ? 'Astro: بيحمّل مكتبة الفلك...' : 'Astro: loading ephemeris library...'), '#c8d0dc']); }
+    else {
+      const unit = unitFor(app, c, ov), turn = 360 * unit, bodies = BODIES.filter(b => ov.bodies[b]), S = lineSeries(c, lo, hi, tf, ov, bodies), [plo, phi] = ch.rg; let nl = 0; const alias = [];
+      for (const b of bodies) { const s = S[b]; if (s.alias) { alias.push(b); continue; } const P = s.U.map(u => u * unit), mn = Math.min(...P), mx = Math.max(...P); const k0 = Math.floor((plo - mx) / turn), k1 = Math.ceil((phi - mn) / turn); g.strokeStyle = COL[b]; g.lineWidth = b === 'Moon' ? 1.6 : 1.3; g.globalAlpha = .85; g.setLineDash(b === 'Moon' ? [4, 3] : []);
+        for (let k = k0; k <= k1 && k - k0 < 6; k++) { g.beginPath(); s.idx.forEach((i, q) => { const x = X(i), y = Y(P[q] + k * turn); q ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); nl++; const ly = P[P.length - 1] + k * turn; if (ly > plo && ly < phi) { g.fillStyle = COL[b]; g.setLineDash([]); g.font = 'bold 10px system-ui'; g.textAlign = 'right'; g.fillText(SYM[b], ch.plotW - 3, Y(ly) - 2); g.setLineDash(b === 'Moon' ? [4, 3] : []); } }
+        g.setLineDash([]); g.globalAlpha = 1; }
+      // crossings: planet A's line meets planet B's line shifted by the aspect angle
+      let nx = 0; const marks = [], act = bodies.filter(b => !S[b].alias), asps = [0, 90, 120, 180].filter(x => ov.asp[x]);
+      for (let ai = 0; ai < act.length; ai++) for (let bi = ai + 1; bi < act.length; bi++) { const A1 = S[act[ai]], B1 = S[act[bi]]; for (const asp of asps) { let pd = null; for (let q = 0; q < A1.idx.length; q++) { const dd = n180(A1.U[q] - B1.U[q] - asp); if (pd !== null && pd * dd < 0 && Math.abs(pd) < 90 && Math.abs(dd) < 90) { const f = pd / (pd - dd), ii = A1.idx[q - 1] + f * (A1.idx[q] - A1.idx[q - 1]), u = A1.U[q - 1] + f * (A1.U[q] - A1.U[q - 1]), p0 = u * unit; for (let k = Math.floor((plo - p0) / turn); k <= Math.ceil((phi - p0) / turn); k++) { const p = p0 + k * turn; if (p >= plo && p <= phi) marks.push({ x: X(ii), p, t: SYM[act[ai]] + ASYM[asp] + SYM[act[bi]] }); } } pd = dd; } } }
+      for (const m of marks.slice(-40)) { g.fillStyle = 'rgba(0,0,0,.5)'; g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.arc(m.x, Y(m.p), 5, 0, 7); g.fill(); g.stroke(); ch.label(m.t, m.x - 14, Y(m.p) - 9, '#fff'); nx++; }
+      tags.push([ar ? `Astro: خطوط كواكب (حساب فلكي دقيق ~1 دقيقة قوسية) · 1° = ${fmt(unit)} · بتتكرر كل ${fmt(turn)} (اختيار حر) · ${nx} تقاطع · مش مثبت` : `ASTRO lines (real ephemeris, ~1 arcmin) · 1° = ${fmt(unit)} · repeats every ${fmt(turn)} (free choice) · ${nx} crossings · NOT PROVEN`, '#ff7eb6']);
+      if (alias.length) tags.push([(ar ? 'اتخبّت (سريعة على الفريم ده): ' : 'hidden (too fast for this timeframe): ') + alias.map(b => SYM[b]).join(' '), '#c8d0dc']);
+      if (ov.stats) { const T = touchStats(app, c, ov, unit, tf, ch); tags.push([T.touches && T.shifts ? (ar ? `اختبار اللمس (آخر ${T.bars} شمعة، ${T.touches} لمسة): الخطوط الحقيقية ارتدّت ${(T.real * 100).toFixed(0)}% خلال ${T.N} شموع، الخطوط المزاحة عشوائيا ${(T.mean * 100).toFixed(0)}%±${(T.sd * 100).toFixed(0)}% (${T.shifts} إزاحة) → ${Math.abs(T.real - T.mean) <= 2 * T.sd ? 'جوّه الضوضاء، مفيش دليل' : 'خارج الضوضاء، لكن نافذة واحدة وخيارات كتير: مش دليل'}` : `TOUCH TEST (last ${T.bars} bars, ${T.touches} touches): real lines bounced ${(T.real * 100).toFixed(0)}% within ${T.N} bars, randomly shifted lines ${(T.mean * 100).toFixed(0)}%±${(T.sd * 100).toFixed(0)}% (${T.shifts} shifts) → ${Math.abs(T.real - T.mean) <= 2 * T.sd ? 'inside the noise: no evidence' : 'outside the noise, but one window and many choices: not proof'}`) : (ar ? 'اختبار اللمس: مفيش لمسات كفاية' : 'TOUCH TEST: not enough touches'), '#c8d0dc']); }
+    }
+  }
+  // legend box (top-left, below existing tags)
+  g.font = '600 10px system-ui'; let y = 80; const mw = ch.plotW - 14;
+  for (const [t, col] of tags) { const words = t.split(' '), lines = []; let cur = ''; for (const w of words) { const nx = cur ? cur + ' ' + w : w; if (g.measureText(nx).width > mw && cur) { lines.push(cur); cur = w; } else cur = nx; } if (cur) lines.push(cur);
+    const w = Math.min(ch.plotW - 8, Math.max(...lines.map(l => g.measureText(l).width)) + 10), h = lines.length * 12 + 3; g.fillStyle = 'rgba(8,12,20,.82)'; g.fillRect(4, y, w, h); g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(4.5, y + .5, w - 1, h - 1); g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; lines.forEach((l, k) => g.fillText(l, 9, y + 8 + k * 12)); y += h + 3; }
+  g.textBaseline = 'alphabetic'; g.restore();
+}
