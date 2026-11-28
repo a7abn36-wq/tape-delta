@@ -6,6 +6,7 @@ import { isAr as isArLocal } from './i18n.js';
 import { goldSignals } from './bwgold.js';
 import { computeSK } from './wolfsk.js';
 import { drawOV } from './ov.js';
+import { drawEV } from './evlayer.js';
 import { sessionCVD, avwap, idxAtOrAfter, detectFlow, cvdDivergence, gateAbs } from './flow.js';
 const TH = {
   dark: { bg: '#0b0e14', panel: '#10151e', grid: '#1a2130', text: '#8b97ad', ax: '#c5cee0', up: '#00ffa3', dn: '#ff2d55', cu: '#00ffe0', cd: '#ff3d1f', cross: '#5d6b85', gold: '#ffc400', blue: '#2d9bff' },
@@ -160,6 +161,7 @@ export class Chart {
     }
     if (app.state.ind.wsk) this.drawSK(g, c, th, i0, i1);
     drawOV(this, g, c, th, i0, i1);
+    drawEV(this, g, c, th, i0, i1);
     if (app.state.ind.vp && app.vp && !app.replay) { const V = app.vp, mw = this.plotW * 0.26; g.save(); g.beginPath(); g.rect(0, 0, this.plotW, this.H); g.clip(); for (let i = 0; i < V.rows; i++) { const y1 = this.ymap(V.lo + (i + 1) * V.step), y0 = this.ymap(V.lo + i * V.step); const w = V.v[i] / V.max * mw; g.fillStyle = i >= V.a && i <= V.b ? 'rgba(88,166,255,.38)' : 'rgba(150,160,180,.22)'; if (i === V.pocI) g.fillStyle = 'rgba(240,185,11,.6)'; g.fillRect(this.plotW - w, y1 + .5, w, Math.max(1, y0 - y1 - 1)); }
       const ln = (p, col, lab, dash) => { const y = Math.round(this.ymap(p)) + .5; g.strokeStyle = col; g.lineWidth = 1; g.setLineDash(dash); g.beginPath(); g.moveTo(this.plotW - mw - 40, y); g.lineTo(this.plotW, y); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.font = '10px system-ui'; g.textAlign = 'left'; g.fillText(lab + ' ' + fmtP(p, dec), this.plotW - mw - 40, y - 3); };
       ln(V.poc, '#ffc400', 'POC', []); ln(V.vah, '#2d9bff', 'VAH', [4, 3]); ln(V.val, '#2d9bff', 'VAL', [4, 3]); g.fillStyle = th.text; g.font = '9px system-ui'; g.textAlign = 'right'; g.fillText('VP ' + V.label + ' · approx', this.plotW - 4, this.H - 36); g.restore(); }
