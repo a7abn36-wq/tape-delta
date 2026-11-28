@@ -1,0 +1,11 @@
+Written before running. ORB on 30m, PAXGUSDT Binance Spot (gold proxy), biggest sample available (from listing).
+Rule: opening candle = the 30m candle whose OPEN time equals the stated local clock time. Range = its high/low.
+Signal: first later 30m candle that CLOSES above the high -> BUY, below the low -> SELL. Within 8 candles (4h) of the opening candle, first signal only, once per day per variant.
+Entry: close of the breakout candle. Stop: opposite side of the opening candle. Target: 1R, 2R or 3R (R = entry minus stop). Stop first if both touched in one candle. No result after 16 candles (8h) -> scored at close in R.
+Costs: gross, and net of 10 bps round trip (cost in R = 0.001 x entry / risk).
+All calendar days included (PAXG trades 24/7), local time with correct DST for each zone (Intl tz database).
+NAMED BY MO (Cairo clock): 09:00, 09:30, 10:00, 16:00, 16:30, each with RR 1, 2, 3  = 15 tests.
+ADDED BY ME (DST-aware anchors, because Cairo, London and NY shift DST on different dates so a fixed Cairo time drifts against the real opens): London 08:00 and New York 09:30 local, RR 1,2,3 = 6 tests.
+Total on PAXG = 21 tests. Robustness: the 15 named variants on BTC, ETH, SOL, BNB, XRP = 75 more tests.
+Split: older 60% / newest 40% both shown. Nothing is fitted, so nothing was tuned on either part.
+Pass = newest-40% mean R 95% CI lower bound > 0 (net of 10 bps is reported separately).

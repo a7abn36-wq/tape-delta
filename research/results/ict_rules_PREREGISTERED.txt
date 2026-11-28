@@ -1,0 +1,12 @@
+Written BEFORE running any ICT/SMC test. These are MY coded versions of subjective concepts; other traders define them differently, so a negative result only kills these versions.
+Common: decisions use only information up to the close of the signal candle. Swings = fractal pivots, 3 candles each side (confirmed 3 candles later). ATR = Wilder ATR14.
+Trade rule (same as earlier tests): enter at the signal candle close, stop and target = 1 x ATR14 (+1R / -1R), stop first if both touched, 48-candle timeout scored at close. Signals in the same direction at least 6 candles apart. Gross and net of 10 / 20 bps.
+R1 SWEEP (liquidity grab): candle's high goes above the highest high of the previous 20 candles but it CLOSES back below that level -> short (mirror for lows -> long). Entry at that close.
+R2 FVG retest: fair value gap = 3 candles where candle1 high < candle3 low (bull; mirror for bear), size >= 0.5 ATR. Entry at the first later candle (within 20 candles) whose low enters the gap and which closes at or above the gap midpoint (bull). Invalid if a candle closes below the gap. One entry per gap.
+R3 ORDER BLOCK retest: displacement candle = body >= 1.5 ATR and close beyond the highest high / lowest low of the previous 10 candles (a break of structure). Order block = the last opposite-colour candle in the 5 candles before it. Entry at the first later candle (within 30) whose low touches the OB high and closes at or above the OB midpoint (bull); invalid if it closes beyond the OB. Mirror for bear.
+R4 BOS continuation: close breaks the latest confirmed swing high (bull) / low (bear) in the same direction as the previous break -> trade the break.
+R5 CHoCH reversal: close breaks the latest swing level AGAINST the direction of the previous break -> trade the new direction.
+R6 COMBO: R2 FVG-retest entry only if a liquidity sweep (R1) in the same trade direction happened in the 15 candles before the FVG formed (sweep of lows then bull FVG = long).
+Variants: ALL hours, and KILLZONE-only (NY clock 02-05 and 08-11; 15m and 1h only, not defined for 4h).
+Timeframes 15m, 1h, 4h. PAXGUSDT first; then BTC, ETH, SOL, BNB, XRP as robustness. Tests = 6 rules x 5 variant/tf combos (15m ALL, 15m KZ, 1h ALL, 1h KZ, 4h ALL) x 6 symbols = 180.
+Judged once on the newest 40% of each series. Pass = held-out n(w+l)>=30, Wilson 95% lower bound above random-entry win rate, mean R>0 (gross). Then for each pass: circular-shift permutation p, and Deflated Sharpe using ALL tests so far (294 + 180 = 474).

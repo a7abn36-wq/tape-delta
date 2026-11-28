@@ -1,0 +1,15 @@
+Written BEFORE any test was run. Parameters are textbook defaults, fixed now, not tuned.
+Trade rule for all (same as Signal stats): enter at signal candle close; stop and target = 1 x ATR(14); loss if both touched in one candle; 48-bar timeout scored at close; signals in same direction at least 6 bars apart.
+Costs: gross (0 fees) and net with 10 bps round-trip (fee+slippage, optimistic for Binance spot taker 0.1%/side) and 20 bps. Cost in R = cost% x price / (1 ATR).
+Walk-forward: older 60% = only used to fit the two fitted strategies (S6, S7). Newest 40% = judged once.
+S1 EMA cross: EMA20 crosses EMA50 -> trade in the cross direction.
+S2 Donchian breakout: close beyond the prior 20-bar high/low -> trade the breakout.
+S3 Bollinger fade, ranging regime only: close outside BB(20,2) while Efficiency Ratio(20) < 0.30 -> fade.
+S4 Momentum, trending regime only: ER(20) > 0.50 and sign of 12-bar return -> trade it (on the bar ER crosses above 0.50 or continues, thinned by 6-bar gap).
+S5 Opening range breakout (5m,15m,1h only): range of NY 08:00-09:00 bar(s); first close beyond it after 09:00 NY and before 12:00, once per day.
+S6 Hour-of-day seasonality (fitted): on older 60% pick the 3 hours (NY clock) with highest and 3 with lowest mean next-bar return; long / short at those hours' open-of-bar close signal. Judged on newest 40%.
+S7 Day-of-week seasonality (1h,4h only, fitted): same, best 1 weekday long, worst 1 weekday short, signal at 00:00 UTC bar.
+S8 Volatility squeeze breakout: BB width(20) in the lowest 20% of last 100 bars, then close beyond the prior 20-bar range -> trade the breakout.
+S9 RSI(2) pullback with trend: RSI(2)<10 and close>EMA200 -> long; RSI(2)>90 and close<EMA200 -> short.
+Timeframes: 5m, 15m, 1h, 4h. Symbols: PAXGUSDT first, then BTC, ETH, SOL, BNB, XRP (Binance Spot). 1d dropped up front (sample too small).
+Pass definition (decided now): held-out n(w+l) >= 30, Wilson 95% lower bound above random-entry baseline win rate, and avg R > 0. Reported both gross and net of 10 bps.

@@ -1,0 +1,297 @@
+ORB 30m, all symbols (test = newest 40%). cols: sym variant RR | test n win% meanR [95%CI] | net10 meanR | breakeven win%
+PAXGUSDT MO Cairo 09:00   RR1 | n=858 win=43.0% R=-0.086 [-0.152,-0.021] | net10 -0.930 | be 50% | train n=1193 R=-0.223
+PAXGUSDT MO Cairo 09:00   RR2 | n=858 win=24.7% R=-0.056 [-0.142,+0.031] | net10 -0.900 | be 33% | train n=1193 R=-0.359
+PAXGUSDT MO Cairo 09:00   RR3 | n=858 win=14.6% R=-0.051 [-0.150,+0.049] | net10 -0.895 | be 25% | train n=1193 R=-0.385
+PAXGUSDT MO Cairo 09:30   RR1 | n=863 win=41.5% R=-0.117 [-0.182,-0.052] | net10 -1.096 | be 50% | train n=1192 R=-0.209
+PAXGUSDT MO Cairo 09:30   RR2 | n=863 win=25.1% R=-0.089 [-0.175,-0.002] | net10 -1.068 | be 33% | train n=1192 R=-0.331
+PAXGUSDT MO Cairo 09:30   RR3 | n=863 win=15.6% R=-0.062 [-0.162,+0.039] | net10 -1.041 | be 25% | train n=1192 R=-0.346
+PAXGUSDT MO Cairo 10:00   RR1 | n=854 win=44.1% R=-0.056 [-0.122,+0.009] | net10 -0.910 | be 50% | train n=1183 R=-0.220
+PAXGUSDT MO Cairo 10:00   RR2 | n=854 win=24.0% R=-0.099 [-0.185,-0.013] | net10 -0.952 | be 33% | train n=1183 R=-0.342
+PAXGUSDT MO Cairo 10:00   RR3 | n=854 win=15.1% R=-0.066 [-0.166,+0.035] | net10 -0.919 | be 25% | train n=1183 R=-0.363
+PAXGUSDT MO Cairo 16:00   RR1 | n=860 win=37.4% R=-0.039 [-0.099,+0.021] | net10 -0.574 | be 50% | train n=1179 R=-0.216
+PAXGUSDT MO Cairo 16:00   RR2 | n=860 win=16.0% R=-0.069 [-0.142,+0.005] | net10 -0.604 | be 33% | train n=1179 R=-0.301
+PAXGUSDT MO Cairo 16:00   RR3 | n=860 win=7.3% R=-0.082 [-0.162,-0.001] | net10 -0.617 | be 25% | train n=1179 R=-0.303
+PAXGUSDT MO Cairo 16:30   RR1 | n=840 win=31.5% R=-0.081 [-0.139,-0.023] | net10 -0.611 | be 50% | train n=1158 R=-0.229
+PAXGUSDT MO Cairo 16:30   RR2 | n=840 win=12.7% R=-0.082 [-0.152,-0.012] | net10 -0.612 | be 33% | train n=1158 R=-0.312
+PAXGUSDT MO Cairo 16:30   RR3 | n=840 win=6.0% R=-0.098 [-0.173,-0.022] | net10 -0.627 | be 25% | train n=1158 R=-0.336
+PAXGUSDT ME London 08:00  RR1 | n=856 win=42.9% R=-0.084 [-0.149,-0.019] | net10 -0.936 | be 50% | train n=1185 R=-0.237
+PAXGUSDT ME London 08:00  RR2 | n=856 win=23.2% R=-0.120 [-0.205,-0.034] | net10 -0.972 | be 33% | train n=1185 R=-0.343
+PAXGUSDT ME London 08:00  RR3 | n=856 win=14.5% R=-0.088 [-0.187,+0.011] | net10 -0.940 | be 25% | train n=1185 R=-0.380
+PAXGUSDT ME NY 09:30      RR1 | n=833 win=32.1% R=-0.073 [-0.131,-0.015] | net10 -0.600 | be 50% | train n=1165 R=-0.176
+PAXGUSDT ME NY 09:30      RR2 | n=833 win=13.3% R=-0.068 [-0.139,+0.003] | net10 -0.594 | be 33% | train n=1165 R=-0.264
+PAXGUSDT ME NY 09:30      RR3 | n=833 win=5.9% R=-0.090 [-0.166,-0.014] | net10 -0.617 | be 25% | train n=1165 R=-0.316
+BNBUSDT  MO Cairo 09:00   RR1 | n=1283 win=46.9% R=-0.014 [-0.068,+0.040] | net10 -0.233 | be 50% | train n=1915 R=-0.028
+BNBUSDT  MO Cairo 09:00   RR2 | n=1283 win=26.0% R=-0.017 [-0.088,+0.055] | net10 -0.235 | be 33% | train n=1915 R=-0.016
+BNBUSDT  MO Cairo 09:00   RR3 | n=1283 win=15.4% R=-0.013 [-0.096,+0.069] | net10 -0.232 | be 25% | train n=1915 R=-0.024
+BNBUSDT  MO Cairo 09:30   RR1 | n=1288 win=48.1% R=+0.019 [-0.034,+0.072] | net10 -0.205 | be 50% | train n=1917 R=-0.011
+BNBUSDT  MO Cairo 09:30   RR2 | n=1288 win=28.0% R=+0.034 [-0.039,+0.107] | net10 -0.190 | be 33% | train n=1917 R=+0.018
+BNBUSDT  MO Cairo 09:30   RR3 | n=1288 win=17.0% R=+0.052 [-0.033,+0.136] | net10 -0.172 | be 25% | train n=1917 R=+0.007
+BNBUSDT  MO Cairo 10:00   RR1 | n=1277 win=47.8% R=+0.019 [-0.035,+0.072] | net10 -0.193 | be 50% | train n=1899 R=-0.020
+BNBUSDT  MO Cairo 10:00   RR2 | n=1277 win=26.1% R=-0.001 [-0.072,+0.071] | net10 -0.212 | be 33% | train n=1899 R=-0.010
+BNBUSDT  MO Cairo 10:00   RR3 | n=1277 win=16.0% R=+0.018 [-0.065,+0.101] | net10 -0.193 | be 25% | train n=1899 R=+0.000
+BNBUSDT  MO Cairo 16:00   RR1 | n=1285 win=42.4% R=-0.013 [-0.064,+0.039] | net10 -0.183 | be 50% | train n=1868 R=+0.010
+BNBUSDT  MO Cairo 16:00   RR2 | n=1285 win=20.7% R=-0.006 [-0.072,+0.059] | net10 -0.177 | be 33% | train n=1868 R=+0.021
+BNBUSDT  MO Cairo 16:00   RR3 | n=1285 win=12.7% R=+0.028 [-0.047,+0.104] | net10 -0.142 | be 25% | train n=1868 R=+0.002
+BNBUSDT  MO Cairo 16:30   RR1 | n=1242 win=40.6% R=+0.029 [-0.021,+0.079] | net10 -0.124 | be 50% | train n=1850 R=-0.034
+BNBUSDT  MO Cairo 16:30   RR2 | n=1242 win=18.4% R=+0.018 [-0.046,+0.082] | net10 -0.135 | be 33% | train n=1850 R=-0.013
+BNBUSDT  MO Cairo 16:30   RR3 | n=1242 win=8.9% R=+0.008 [-0.062,+0.078] | net10 -0.145 | be 25% | train n=1850 R=-0.034
+BTCUSDT  MO Cairo 09:00   RR1 | n=1310 win=48.5% R=-0.006 [-0.059,+0.048] | net10 -0.315 | be 50% | train n=1946 R=-0.085
+BTCUSDT  MO Cairo 09:00   RR2 | n=1310 win=30.1% R=+0.009 [-0.065,+0.083] | net10 -0.300 | be 33% | train n=1946 R=-0.106
+BTCUSDT  MO Cairo 09:00   RR3 | n=1310 win=19.0% R=+0.036 [-0.051,+0.123] | net10 -0.273 | be 25% | train n=1946 R=-0.096
+BTCUSDT  MO Cairo 09:30   RR1 | n=1321 win=49.2% R=+0.012 [-0.042,+0.065] | net10 -0.295 | be 50% | train n=1936 R=-0.058
+BTCUSDT  MO Cairo 09:30   RR2 | n=1321 win=28.2% R=-0.019 [-0.091,+0.054] | net10 -0.325 | be 33% | train n=1936 R=-0.065
+BTCUSDT  MO Cairo 09:30   RR3 | n=1321 win=18.2% R=-0.007 [-0.092,+0.078] | net10 -0.313 | be 25% | train n=1936 R=-0.043
+BTCUSDT  MO Cairo 10:00   RR1 | n=1311 win=46.5% R=-0.038 [-0.092,+0.015] | net10 -0.336 | be 50% | train n=1914 R=-0.074
+BTCUSDT  MO Cairo 10:00   RR2 | n=1311 win=27.7% R=-0.046 [-0.119,+0.026] | net10 -0.344 | be 33% | train n=1914 R=-0.046
+BTCUSDT  MO Cairo 10:00   RR3 | n=1311 win=18.0% R=-0.014 [-0.100,+0.071] | net10 -0.312 | be 25% | train n=1914 R=-0.019
+BTCUSDT  MO Cairo 16:00   RR1 | n=1312 win=42.6% R=-0.018 [-0.069,+0.032] | net10 -0.220 | be 50% | train n=1923 R=-0.028
+BTCUSDT  MO Cairo 16:00   RR2 | n=1312 win=22.3% R=+0.001 [-0.065,+0.068] | net10 -0.200 | be 33% | train n=1923 R=-0.017
+BTCUSDT  MO Cairo 16:00   RR3 | n=1312 win=12.4% R=+0.007 [-0.068,+0.082] | net10 -0.194 | be 25% | train n=1923 R=-0.018
+BTCUSDT  MO Cairo 16:30   RR1 | n=1272 win=40.9% R=+0.041 [-0.008,+0.090] | net10 -0.139 | be 50% | train n=1891 R=-0.014
+BTCUSDT  MO Cairo 16:30   RR2 | n=1272 win=19.2% R=+0.063 [+0.001,+0.126] | net10 -0.117 | be 33% | train n=1891 R=-0.038
+BTCUSDT  MO Cairo 16:30   RR3 | n=1272 win=10.8% R=+0.073 [+0.002,+0.144] | net10 -0.107 | be 25% | train n=1891 R=-0.056
+ETHUSDT  MO Cairo 09:00   RR1 | n=1312 win=48.9% R=+0.021 [-0.032,+0.074] | net10 -0.196 | be 50% | train n=1965 R=-0.036
+ETHUSDT  MO Cairo 09:00   RR2 | n=1312 win=29.6% R=+0.031 [-0.042,+0.104] | net10 -0.185 | be 33% | train n=1965 R=-0.045
+ETHUSDT  MO Cairo 09:00   RR3 | n=1312 win=18.6% R=+0.033 [-0.052,+0.119] | net10 -0.183 | be 25% | train n=1965 R=-0.032
+ETHUSDT  MO Cairo 09:30   RR1 | n=1292 win=47.8% R=-0.012 [-0.066,+0.042] | net10 -0.244 | be 50% | train n=1959 R=-0.010
+ETHUSDT  MO Cairo 09:30   RR2 | n=1292 win=30.3% R=+0.043 [-0.031,+0.117] | net10 -0.189 | be 33% | train n=1959 R=-0.000
+ETHUSDT  MO Cairo 09:30   RR3 | n=1292 win=19.2% R=+0.033 [-0.054,+0.120] | net10 -0.199 | be 25% | train n=1959 R=+0.009
+ETHUSDT  MO Cairo 10:00   RR1 | n=1296 win=48.1% R=+0.010 [-0.044,+0.063] | net10 -0.206 | be 50% | train n=1914 R=-0.013
+ETHUSDT  MO Cairo 10:00   RR2 | n=1296 win=29.5% R=+0.019 [-0.055,+0.092] | net10 -0.197 | be 33% | train n=1914 R=+0.003
+ETHUSDT  MO Cairo 10:00   RR3 | n=1296 win=19.4% R=+0.033 [-0.054,+0.120] | net10 -0.183 | be 25% | train n=1914 R=+0.040
+ETHUSDT  MO Cairo 16:00   RR1 | n=1319 win=43.3% R=-0.011 [-0.062,+0.039] | net10 -0.158 | be 50% | train n=1920 R=+0.004
+ETHUSDT  MO Cairo 16:00   RR2 | n=1319 win=24.0% R=+0.064 [-0.003,+0.131] | net10 -0.082 | be 33% | train n=1920 R=+0.018
+ETHUSDT  MO Cairo 16:00   RR3 | n=1319 win=14.1% R=+0.082 [+0.005,+0.159] | net10 -0.064 | be 25% | train n=1920 R=+0.024
+ETHUSDT  MO Cairo 16:30   RR1 | n=1266 win=41.3% R=+0.046 [-0.003,+0.095] | net10 -0.083 | be 50% | train n=1906 R=-0.005
+ETHUSDT  MO Cairo 16:30   RR2 | n=1266 win=20.5% R=+0.085 [+0.021,+0.149] | net10 -0.044 | be 33% | train n=1906 R=-0.023
+ETHUSDT  MO Cairo 16:30   RR3 | n=1266 win=10.7% R=+0.073 [+0.002,+0.144] | net10 -0.056 | be 25% | train n=1906 R=-0.032
+SOLUSDT  MO Cairo 09:00   RR1 | n=892 win=49.2% R=+0.012 [-0.053,+0.077] | net10 -0.129 | be 50% | train n=1344 R=-0.056
+SOLUSDT  MO Cairo 09:00   RR2 | n=892 win=28.4% R=+0.024 [-0.064,+0.112] | net10 -0.117 | be 33% | train n=1344 R=-0.053
+SOLUSDT  MO Cairo 09:00   RR3 | n=892 win=16.4% R=+0.038 [-0.063,+0.140] | net10 -0.103 | be 25% | train n=1344 R=-0.066
+SOLUSDT  MO Cairo 09:30   RR1 | n=894 win=49.2% R=+0.013 [-0.051,+0.078] | net10 -0.134 | be 50% | train n=1334 R=-0.054
+SOLUSDT  MO Cairo 09:30   RR2 | n=894 win=30.5% R=+0.073 [-0.017,+0.163] | net10 -0.074 | be 33% | train n=1334 R=-0.061
+SOLUSDT  MO Cairo 09:30   RR3 | n=894 win=19.2% R=+0.101 [-0.005,+0.206] | net10 -0.046 | be 25% | train n=1334 R=-0.037
+SOLUSDT  MO Cairo 10:00   RR1 | n=894 win=49.9% R=+0.028 [-0.037,+0.093] | net10 -0.109 | be 50% | train n=1329 R=-0.064
+SOLUSDT  MO Cairo 10:00   RR2 | n=894 win=28.1% R=+0.037 [-0.051,+0.125] | net10 -0.100 | be 33% | train n=1329 R=-0.042
+SOLUSDT  MO Cairo 10:00   RR3 | n=894 win=16.2% R=+0.025 [-0.076,+0.126] | net10 -0.112 | be 25% | train n=1329 R=-0.007
+SOLUSDT  MO Cairo 16:00   RR1 | n=901 win=42.5% R=-0.034 [-0.095,+0.028] | net10 -0.135 | be 50% | train n=1319 R=+0.015
+SOLUSDT  MO Cairo 16:00   RR2 | n=901 win=22.2% R=+0.016 [-0.064,+0.097] | net10 -0.085 | be 33% | train n=1319 R=+0.062
+SOLUSDT  MO Cairo 16:00   RR3 | n=901 win=11.5% R=+0.023 [-0.067,+0.114] | net10 -0.078 | be 25% | train n=1319 R=+0.104
+SOLUSDT  MO Cairo 16:30   RR1 | n=873 win=41.0% R=+0.042 [-0.018,+0.101] | net10 -0.044 | be 50% | train n=1330 R=+0.027
+SOLUSDT  MO Cairo 16:30   RR2 | n=873 win=17.2% R=+0.042 [-0.032,+0.117] | net10 -0.043 | be 33% | train n=1330 R=+0.038
+SOLUSDT  MO Cairo 16:30   RR3 | n=873 win=6.9% R=+0.021 [-0.058,+0.101] | net10 -0.064 | be 25% | train n=1330 R=+0.070
+XRPUSDT  MO Cairo 09:00   RR1 | n=1208 win=47.0% R=-0.014 [-0.070,+0.041] | net10 -0.177 | be 50% | train n=1813 R=-0.011
+XRPUSDT  MO Cairo 09:00   RR2 | n=1208 win=27.5% R=+0.021 [-0.053,+0.096] | net10 -0.141 | be 33% | train n=1813 R=-0.015
+XRPUSDT  MO Cairo 09:00   RR3 | n=1208 win=16.4% R=+0.019 [-0.067,+0.105] | net10 -0.144 | be 25% | train n=1813 R=-0.019
+XRPUSDT  MO Cairo 09:30   RR1 | n=1218 win=50.1% R=+0.033 [-0.023,+0.088] | net10 -0.134 | be 50% | train n=1805 R=-0.030
+XRPUSDT  MO Cairo 09:30   RR2 | n=1218 win=29.1% R=+0.038 [-0.037,+0.113] | net10 -0.130 | be 33% | train n=1805 R=+0.005
+XRPUSDT  MO Cairo 09:30   RR3 | n=1218 win=18.0% R=+0.061 [-0.027,+0.148] | net10 -0.107 | be 25% | train n=1805 R=-0.016
+XRPUSDT  MO Cairo 10:00   RR1 | n=1205 win=49.8% R=+0.044 [-0.011,+0.099] | net10 -0.112 | be 50% | train n=1772 R=-0.039
+XRPUSDT  MO Cairo 10:00   RR2 | n=1205 win=27.6% R=+0.033 [-0.041,+0.108] | net10 -0.123 | be 33% | train n=1772 R=-0.010
+XRPUSDT  MO Cairo 10:00   RR3 | n=1205 win=17.3% R=+0.053 [-0.034,+0.141] | net10 -0.103 | be 25% | train n=1772 R=+0.009
+XRPUSDT  MO Cairo 16:00   RR1 | n=1217 win=42.6% R=-0.009 [-0.061,+0.044] | net10 -0.134 | be 50% | train n=1781 R=-0.021
+XRPUSDT  MO Cairo 16:00   RR2 | n=1217 win=22.4% R=+0.009 [-0.060,+0.078] | net10 -0.116 | be 33% | train n=1781 R=-0.026
+XRPUSDT  MO Cairo 16:00   RR3 | n=1217 win=11.8% R=-0.002 [-0.078,+0.074] | net10 -0.127 | be 25% | train n=1781 R=-0.043
+XRPUSDT  MO Cairo 16:30   RR1 | n=1187 win=40.3% R=+0.009 [-0.042,+0.060] | net10 -0.105 | be 50% | train n=1765 R=-0.065
+XRPUSDT  MO Cairo 16:30   RR2 | n=1187 win=18.3% R=-0.012 [-0.077,+0.053] | net10 -0.126 | be 33% | train n=1765 R=-0.071
+XRPUSDT  MO Cairo 16:30   RR3 | n=1187 win=10.1% R=-0.016 [-0.088,+0.057] | net10 -0.129 | be 25% | train n=1765 R=-0.079
+
+Strategies S1-S9 (test = newest 40%): sym tf strat n win% [CI] base gross netR@10bps netR@20bps
+PAXGUSDT 15m S1 n=297 48.3% [43,54] base 49.3 g-0.035 n10 -1.886 n20 -3.738 
+PAXGUSDT 15m S2 n=940 45.1% [42,48] base 49.5 g-0.097 n10 -1.897 n20 -3.696 
+PAXGUSDT 15m S3 n=510 48.1% [44,52] base 49.1 g-0.037 n10 -1.653 n20 -3.269 
+PAXGUSDT 15m S4 n=413 45.7% [41,51] base 49.4 g-0.084 n10 -2.392 n20 -4.699 
+PAXGUSDT 15m S5 n=150 54.0% [46,62] base 49.6 g+0.080 n10 -1.975 n20 -4.029 
+PAXGUSDT 15m S6 n=1000 52.1% [49,55] base 49.3 g+0.039 n10 -1.730 n20 -3.499 
+PAXGUSDT 15m S8 n=238 47.1% [41,53] base 49.5 g-0.059 n10 -2.982 n20 -5.905 
+PAXGUSDT 15m S9 n=736 52.3% [49,56] base 49.5 g+0.046 n10 -2.230 n20 -4.505 
+PAXGUSDT 1h  S1 n=154 55.6% [48,63] base 48.9 g+0.107 n10 -0.302 n20 -0.711 
+PAXGUSDT 1h  S2 n=443 49.3% [45,54] base 48.9 g-0.016 n10 -0.469 n20 -0.923 
+PAXGUSDT 1h  S3 n=230 48.7% [42,55] base 48.9 g-0.022 n10 -0.530 n20 -1.038 
+PAXGUSDT 1h  S4 n=229 52.0% [46,58] base 48.9 g+0.036 n10 -0.330 n20 -0.696 
+PAXGUSDT 1h  S5 n=277 49.3% [43,55] base 49.0 g-0.017 n10 -0.457 n20 -0.897 
+PAXGUSDT 1h  S6 n=1332 47.8% [45,51] base 48.9 g-0.044 n10 -0.459 n20 -0.874 
+PAXGUSDT 1h  S7 n=94 39.4% [30,49] base 48.9 g-0.213 n10 -0.896 n20 -1.579 
+PAXGUSDT 1h  S8 n=83 43.9% [34,55] base 48.4 g-0.125 n10 -0.982 n20 -1.839 
+PAXGUSDT 1h  S9 n=333 52.6% [47,58] base 49.1 g+0.051 n10 -0.374 n20 -0.799 
+PAXGUSDT 4h  S1 n=60 55.0% [42,67] base 49.2 g+0.100 n10 -0.068 n20 -0.236 
+PAXGUSDT 4h  S2 n=217 58.5% [52,65] base 49.5 g+0.171 n10 -0.007 n20 -0.184 PASS-gross
+PAXGUSDT 4h  S3 n=131 45.0% [37,54] base 49.4 g-0.099 n10 -0.283 n20 -0.467 
+PAXGUSDT 4h  S4 n=164 59.8% [52,67] base 49.7 g+0.195 n10 +0.018 n20 -0.158 PASS-gross PASS-net10
+PAXGUSDT 4h  S6 n=1328 48.9% [46,52] base 49.2 g-0.023 n10 -0.197 n20 -0.371 
+PAXGUSDT 4h  S7 n=190 44.7% [38,52] base 49.2 g-0.105 n10 -0.286 n20 -0.466 
+PAXGUSDT 4h  S8 n=41 53.7% [39,68] base 49.6 g+0.073 n10 -0.135 n20 -0.342 
+PAXGUSDT 4h  S9 n=153 47.7% [40,56] base 49.4 g-0.046 n10 -0.216 n20 -0.386 
+PAXGUSDT 5m  S1 n=333 47.1% [42,53] base 49.3 g-0.057 n10 -5.419 n20 -10.781 
+PAXGUSDT 5m  S2 n=1055 51.1% [48,54] base 49.4 g+0.022 n10 -4.321 n20 -8.664 
+PAXGUSDT 5m  S3 n=447 47.9% [43,53] base 49.3 g-0.043 n10 -3.078 n20 -6.114 
+PAXGUSDT 5m  S4 n=483 48.7% [44,53] base 49.5 g-0.027 n10 -9.831 n20 -19.634 
+PAXGUSDT 5m  S5 n=53 49.1% [36,62] base 49.5 g-0.019 n10 -4.521 n20 -9.024 
+PAXGUSDT 5m  S6 n=331 45.6% [40,51] base 49.3 g-0.088 n10 -4.540 n20 -8.993 
+PAXGUSDT 5m  S8 n=254 54.3% [48,60] base 49.3 g+0.087 n10 -5.540 n20 -11.166 
+PAXGUSDT 5m  S9 n=761 49.3% [46,53] base 49.5 g-0.014 n10 -5.095 n20 -10.176 
+BNBUSDT  15m S1 n=328 48.8% [43,54] base 49.7 g-0.024 n10 -0.475 n20 -0.926 
+BNBUSDT  15m S2 n=907 48.8% [46,52] base 49.7 g-0.023 n10 -0.471 n20 -0.918 
+BNBUSDT  15m S3 n=550 50.9% [47,55] base 49.7 g+0.018 n10 -0.437 n20 -0.893 
+BNBUSDT  15m S4 n=353 51.8% [47,57] base 49.7 g+0.037 n10 -0.361 n20 -0.759 
+BNBUSDT  15m S5 n=158 44.9% [37,53] base 49.7 g-0.101 n10 -0.527 n20 -0.953 
+BNBUSDT  15m S6 n=834 51.6% [48,55] base 49.8 g+0.031 n10 -0.404 n20 -0.840 
+BNBUSDT  15m S8 n=189 45.5% [39,53] base 49.7 g-0.090 n10 -0.607 n20 -1.123 
+BNBUSDT  15m S9 n=689 53.0% [49,57] base 49.7 g+0.060 n10 -0.374 n20 -0.808 
+BNBUSDT  1h  S1 n=153 51.6% [44,59] base 49.5 g+0.033 n10 -0.166 n20 -0.365 
+BNBUSDT  1h  S2 n=429 50.6% [46,55] base 49.5 g+0.012 n10 -0.172 n20 -0.356 
+BNBUSDT  1h  S3 n=257 49.0% [43,55] base 49.5 g-0.019 n10 -0.210 n20 -0.401 
+BNBUSDT  1h  S4 n=187 47.6% [41,55] base 49.5 g-0.048 n10 -0.212 n20 -0.376 
+BNBUSDT  1h  S5 n=292 52.4% [47,58] base 49.6 g+0.048 n10 -0.139 n20 -0.326 
+BNBUSDT  1h  S6 n=999 47.6% [45,51] base 49.3 g-0.047 n10 -0.232 n20 -0.416 
+BNBUSDT  1h  S7 n=96 50.0% [40,60] base 49.5 g+0.000 n10 -0.174 n20 -0.348 
+BNBUSDT  1h  S8 n=88 58.0% [48,68] base 49.4 g+0.159 n10 -0.059 n20 -0.276 
+BNBUSDT  1h  S9 n=370 54.1% [49,59] base 49.5 g+0.081 n10 -0.101 n20 -0.284 
+BNBUSDT  4h  S1 n=78 51.3% [40,62] base 49.7 g+0.026 n10 -0.058 n20 -0.142 
+BNBUSDT  4h  S2 n=202 53.0% [46,60] base 49.7 g+0.059 n10 -0.021 n20 -0.101 
+BNBUSDT  4h  S3 n=142 44.4% [36,53] base 49.7 g-0.113 n10 -0.194 n20 -0.276 
+BNBUSDT  4h  S4 n=81 56.8% [46,67] base 49.7 g+0.136 n10 +0.067 n20 -0.003 
+BNBUSDT  4h  S6 n=856 47.1% [44,50] base 49.3 g-0.058 n10 -0.135 n20 -0.211 
+BNBUSDT  4h  S7 n=190 46.8% [40,54] base 49.7 g-0.063 n10 -0.143 n20 -0.224 
+BNBUSDT  4h  S8 n=42 54.8% [40,69] base 49.8 g+0.095 n10 +0.001 n20 -0.093 
+BNBUSDT  4h  S9 n=178 50.6% [43,58] base 49.6 g+0.011 n10 -0.066 n20 -0.143 
+BNBUSDT  5m  S1 n=334 53.0% [48,58] base 49.7 g+0.060 n10 -0.831 n20 -1.721 
+BNBUSDT  5m  S2 n=957 49.8% [47,53] base 49.7 g-0.003 n10 -0.822 n20 -1.641 
+BNBUSDT  5m  S3 n=531 50.3% [46,55] base 49.7 g+0.006 n10 -0.831 n20 -1.668 
+BNBUSDT  5m  S4 n=324 47.8% [42,53] base 49.8 g-0.043 n10 -0.799 n20 -1.555 
+BNBUSDT  5m  S5 n=54 55.6% [42,68] base 50.0 g+0.111 n10 -0.602 n20 -1.315 
+BNBUSDT  5m  S6 n=334 49.7% [44,55] base 49.7 g-0.006 n10 -0.794 n20 -1.582 
+BNBUSDT  5m  S8 n=219 47.0% [41,54] base 49.7 g-0.059 n10 -1.060 n20 -2.061 
+BNBUSDT  5m  S9 n=676 49.3% [46,53] base 49.8 g-0.015 n10 -0.822 n20 -1.629 
+BTCUSDT  15m S1 n=307 45.2% [40,51] base 49.4 g-0.097 n10 -0.652 n20 -1.207 
+BTCUSDT  15m S2 n=850 48.2% [45,52] base 49.4 g-0.035 n10 -0.569 n20 -1.103 
+BTCUSDT  15m S3 n=526 47.9% [44,52] base 49.5 g-0.042 n10 -0.562 n20 -1.081 
+BTCUSDT  15m S4 n=324 54.0% [49,59] base 49.5 g+0.080 n10 -0.333 n20 -0.747 
+BTCUSDT  15m S5 n=161 46.6% [39,54] base 49.6 g-0.068 n10 -0.588 n20 -1.107 
+BTCUSDT  15m S6 n=833 50.7% [47,54] base 49.6 g+0.013 n10 -0.479 n20 -0.971 
+BTCUSDT  15m S8 n=182 48.9% [42,56] base 49.4 g-0.022 n10 -0.669 n20 -1.316 
+BTCUSDT  15m S9 n=691 53.1% [49,57] base 49.5 g+0.062 n10 -0.458 n20 -0.979 
+BTCUSDT  1h  S1 n=140 55.7% [47,64] base 49.1 g+0.114 n10 -0.082 n20 -0.278 
+BTCUSDT  1h  S2 n=408 50.0% [45,55] base 49.2 g+0.000 n10 -0.199 n20 -0.398 
+BTCUSDT  1h  S3 n=255 41.2% [35,47] base 49.1 g-0.176 n10 -0.391 n20 -0.605 
+BTCUSDT  1h  S4 n=209 48.3% [42,55] base 49.2 g-0.033 n10 -0.212 n20 -0.391 
+BTCUSDT  1h  S5 n=300 50.0% [44,56] base 49.2 g+0.000 n10 -0.197 n20 -0.394 
+BTCUSDT  1h  S6 n=1667 47.3% [45,50] base 49.3 g-0.053 n10 -0.247 n20 -0.440 
+BTCUSDT  1h  S7 n=96 54.2% [44,64] base 49.1 g+0.083 n10 -0.080 n20 -0.243 
+BTCUSDT  1h  S8 n=78 47.4% [37,58] base 49.1 g-0.051 n10 -0.316 n20 -0.581 
+BTCUSDT  1h  S9 n=345 51.9% [47,57] base 49.2 g+0.038 n10 -0.161 n20 -0.359 
+BTCUSDT  4h  S1 n=71 57.7% [46,69] base 49.1 g+0.155 n10 +0.063 n20 -0.029 
+BTCUSDT  4h  S2 n=217 49.3% [43,56] base 49.1 g-0.014 n10 -0.101 n20 -0.189 
+BTCUSDT  4h  S3 n=131 45.0% [37,54] base 49.1 g-0.099 n10 -0.190 n20 -0.281 
+BTCUSDT  4h  S4 n=103 57.3% [48,66] base 49.1 g+0.146 n10 +0.059 n20 -0.028 
+BTCUSDT  4h  S6 n=1140 48.2% [45,51] base 49.1 g-0.037 n10 -0.127 n20 -0.218 
+BTCUSDT  4h  S7 n=190 53.2% [46,60] base 49.1 g+0.063 n10 -0.025 n20 -0.114 
+BTCUSDT  4h  S8 n=49 51.0% [37,64] base 49.1 g+0.020 n10 -0.076 n20 -0.172 
+BTCUSDT  4h  S9 n=167 52.1% [45,60] base 49.2 g+0.042 n10 -0.047 n20 -0.135 
+BTCUSDT  5m  S1 n=299 53.2% [48,59] base 49.6 g+0.064 n10 -0.918 n20 -1.900 
+BTCUSDT  5m  S2 n=935 45.8% [43,49] base 49.7 g-0.084 n10 -1.059 n20 -2.034 
+BTCUSDT  5m  S3 n=537 53.1% [49,57] base 49.6 g+0.061 n10 -0.904 n20 -1.869 
+BTCUSDT  5m  S4 n=308 43.5% [38,49] base 49.7 g-0.130 n10 -1.017 n20 -1.905 
+BTCUSDT  5m  S5 n=54 50.0% [37,63] base 50.2 g+0.000 n10 -0.843 n20 -1.686 
+BTCUSDT  5m  S6 n=333 49.5% [44,55] base 49.6 g-0.009 n10 -0.914 n20 -1.820 
+BTCUSDT  5m  S8 n=231 46.3% [40,53] base 49.6 g-0.074 n10 -1.232 n20 -2.390 
+BTCUSDT  5m  S9 n=680 52.4% [49,56] base 49.8 g+0.047 n10 -0.877 n20 -1.802 
+ETHUSDT  15m S1 n=330 47.6% [42,53] base 49.5 g-0.048 n10 -0.424 n20 -0.799 
+ETHUSDT  15m S2 n=783 46.2% [43,50] base 49.5 g-0.075 n10 -0.434 n20 -0.792 
+ETHUSDT  15m S3 n=533 49.7% [45,54] base 49.5 g-0.006 n10 -0.394 n20 -0.783 
+ETHUSDT  15m S4 n=343 51.8% [46,57] base 49.5 g+0.035 n10 -0.252 n20 -0.539 
+ETHUSDT  15m S5 n=153 43.8% [36,52] base 49.6 g-0.124 n10 -0.483 n20 -0.842 
+ETHUSDT  15m S6 n=834 52.3% [49,56] base 49.6 g+0.046 n10 -0.313 n20 -0.671 
+ETHUSDT  15m S8 n=135 38.5% [31,47] base 49.5 g-0.230 n10 -0.680 n20 -1.130 
+ETHUSDT  15m S9 n=655 52.6% [49,56] base 49.6 g+0.051 n10 -0.307 n20 -0.666 
+ETHUSDT  1h  S1 n=161 52.2% [44,60] base 49.3 g+0.043 n10 -0.108 n20 -0.260 
+ETHUSDT  1h  S2 n=362 52.9% [48,58] base 49.3 g+0.058 n10 -0.085 n20 -0.228 
+ETHUSDT  1h  S3 n=236 40.7% [35,47] base 49.2 g-0.186 n10 -0.337 n20 -0.488 
+ETHUSDT  1h  S4 n=243 46.7% [41,53] base 49.3 g-0.066 n10 -0.195 n20 -0.324 
+ETHUSDT  1h  S5 n=276 51.1% [45,57] base 49.3 g+0.022 n10 -0.125 n20 -0.272 
+ETHUSDT  1h  S6 n=1333 50.0% [47,53] base 49.2 g-0.001 n10 -0.145 n20 -0.289 
+ETHUSDT  1h  S7 n=96 56.2% [46,66] base 49.2 g+0.125 n10 +0.002 n20 -0.121 
+ETHUSDT  1h  S8 n=67 53.7% [42,65] base 49.1 g+0.075 n10 -0.114 n20 -0.302 
+ETHUSDT  1h  S9 n=323 48.6% [43,54] base 49.4 g-0.028 n10 -0.174 n20 -0.320 
+ETHUSDT  4h  S1 n=74 47.3% [36,59] base 49.5 g-0.054 n10 -0.115 n20 -0.175 
+ETHUSDT  4h  S2 n=200 46.5% [40,53] base 49.5 g-0.070 n10 -0.126 n20 -0.182 
+ETHUSDT  4h  S3 n=128 53.9% [45,62] base 49.5 g+0.078 n10 +0.020 n20 -0.038 
+ETHUSDT  4h  S4 n=104 57.7% [48,67] base 49.7 g+0.154 n10 +0.099 n20 +0.044 
+ETHUSDT  4h  S6 n=1140 49.2% [46,52] base 49.7 g-0.016 n10 -0.075 n20 -0.133 
+ETHUSDT  4h  S7 n=190 53.7% [47,61] base 49.5 g+0.074 n10 +0.015 n20 -0.044 
+ETHUSDT  4h  S8 n=38 44.7% [30,60] base 49.8 g-0.105 n10 -0.174 n20 -0.243 
+ETHUSDT  4h  S9 n=189 54.0% [47,61] base 49.2 g+0.079 n10 +0.024 n20 -0.032 
+ETHUSDT  5m  S1 n=297 47.1% [42,53] base 49.6 g-0.057 n10 -0.724 n20 -1.392 
+ETHUSDT  5m  S2 n=862 44.4% [41,48] base 49.7 g-0.111 n10 -0.783 n20 -1.455 
+ETHUSDT  5m  S3 n=545 50.3% [46,54] base 49.6 g+0.006 n10 -0.673 n20 -1.351 
+ETHUSDT  5m  S4 n=269 47.6% [42,54] base 49.8 g-0.048 n10 -0.555 n20 -1.061 
+ETHUSDT  5m  S5 n=53 35.8% [24,49] base 50.0 g-0.283 n10 -0.843 n20 -1.402 
+ETHUSDT  5m  S6 n=333 49.8% [45,55] base 49.6 g-0.003 n10 -0.615 n20 -1.227 
+ETHUSDT  5m  S8 n=200 44.0% [37,51] base 49.7 g-0.120 n10 -0.918 n20 -1.716 
+ETHUSDT  5m  S9 n=672 50.9% [47,55] base 49.8 g+0.018 n10 -0.650 n20 -1.318 
+SOLUSDT  15m S1 n=292 50.5% [45,56] base 49.7 g+0.010 n10 -0.274 n20 -0.559 
+SOLUSDT  15m S2 n=805 49.3% [46,53] base 49.7 g-0.015 n10 -0.293 n20 -0.572 
+SOLUSDT  15m S3 n=514 48.4% [44,53] base 49.7 g-0.031 n10 -0.321 n20 -0.610 
+SOLUSDT  15m S4 n=341 46.8% [42,52] base 49.7 g-0.067 n10 -0.314 n20 -0.560 
+SOLUSDT  15m S5 n=157 46.5% [39,54] base 49.7 g-0.070 n10 -0.355 n20 -0.640 
+SOLUSDT  15m S6 n=833 49.0% [46,52] base 49.7 g-0.019 n10 -0.272 n20 -0.525 
+SOLUSDT  15m S8 n=156 42.6% [35,50] base 49.7 g-0.145 n10 -0.468 n20 -0.790 
+SOLUSDT  15m S9 n=698 52.1% [48,56] base 49.7 g+0.041 n10 -0.244 n20 -0.530 
+SOLUSDT  1h  S1 n=152 46.1% [38,54] base 49.3 g-0.079 n10 -0.207 n20 -0.335 
+SOLUSDT  1h  S2 n=411 50.9% [46,56] base 49.4 g+0.017 n10 -0.102 n20 -0.222 
+SOLUSDT  1h  S3 n=248 45.6% [39,52] base 49.3 g-0.089 n10 -0.211 n20 -0.333 
+SOLUSDT  1h  S4 n=216 43.1% [37,50] base 49.5 g-0.139 n10 -0.253 n20 -0.366 
+SOLUSDT  1h  S5 n=285 50.5% [45,56] base 49.5 g+0.011 n10 -0.112 n20 -0.234 
+SOLUSDT  1h  S6 n=1000 48.5% [45,52] base 48.8 g-0.030 n10 -0.152 n20 -0.273 
+SOLUSDT  1h  S7 n=95 49.5% [40,59] base 49.3 g-0.011 n10 -0.130 n20 -0.248 
+SOLUSDT  1h  S8 n=71 59.2% [48,70] base 49.2 g+0.183 n10 +0.035 n20 -0.114 
+SOLUSDT  1h  S9 n=326 50.9% [46,56] base 49.6 g+0.018 n10 -0.103 n20 -0.224 
+SOLUSDT  4h  S1 n=63 60.3% [48,71] base 49.5 g+0.206 n10 +0.154 n20 +0.102 
+SOLUSDT  4h  S2 n=223 47.1% [41,54] base 49.5 g-0.058 n10 -0.107 n20 -0.156 
+SOLUSDT  4h  S3 n=143 50.3% [42,58] base 49.4 g+0.007 n10 -0.042 n20 -0.092 
+SOLUSDT  4h  S4 n=99 55.6% [46,65] base 49.6 g+0.111 n10 +0.065 n20 +0.019 
+SOLUSDT  4h  S6 n=1330 49.2% [47,52] base 49.5 g-0.015 n10 -0.064 n20 -0.114 
+SOLUSDT  4h  S7 n=190 43.2% [36,50] base 49.5 g-0.137 n10 -0.184 n20 -0.232 
+SOLUSDT  4h  S8 n=47 51.1% [37,65] base 49.6 g+0.021 n10 -0.035 n20 -0.090 
+SOLUSDT  4h  S9 n=184 48.4% [41,56] base 49.9 g-0.033 n10 -0.080 n20 -0.128 
+SOLUSDT  5m  S1 n=314 48.7% [43,54] base 49.8 g-0.025 n10 -0.539 n20 -1.053 
+SOLUSDT  5m  S2 n=870 47.1% [44,50] base 49.9 g-0.057 n10 -0.542 n20 -1.026 
+SOLUSDT  5m  S3 n=555 49.7% [46,54] base 49.8 g-0.005 n10 -0.514 n20 -1.022 
+SOLUSDT  5m  S4 n=272 42.3% [37,48] base 50.1 g-0.154 n10 -0.585 n20 -1.016 
+SOLUSDT  5m  S5 n=52 38.5% [26,52] base 49.9 g-0.231 n10 -0.659 n20 -1.088 
+SOLUSDT  5m  S6 n=332 49.7% [44,55] base 49.8 g-0.006 n10 -0.457 n20 -0.908 
+SOLUSDT  5m  S8 n=185 49.2% [42,56] base 49.7 g-0.016 n10 -0.579 n20 -1.142 
+SOLUSDT  5m  S9 n=695 51.9% [48,56] base 50.1 g+0.039 n10 -0.442 n20 -0.923 
+XRPUSDT  15m S1 n=351 49.6% [44,55] base 49.7 g-0.009 n10 -0.322 n20 -0.635 
+XRPUSDT  15m S2 n=840 48.5% [45,52] base 49.7 g-0.031 n10 -0.325 n20 -0.620 
+XRPUSDT  15m S3 n=522 49.2% [45,54] base 49.7 g-0.015 n10 -0.324 n20 -0.632 
+XRPUSDT  15m S4 n=333 51.8% [46,57] base 49.7 g+0.036 n10 -0.212 n20 -0.461 
+XRPUSDT  15m S5 n=157 40.8% [33,49] base 49.7 g-0.185 n10 -0.488 n20 -0.792 
+XRPUSDT  15m S6 n=833 51.5% [48,55] base 49.7 g+0.030 n10 -0.237 n20 -0.503 
+XRPUSDT  15m S8 n=176 44.3% [37,52] base 49.7 g-0.114 n10 -0.450 n20 -0.786 
+XRPUSDT  15m S9 n=660 49.9% [46,54] base 49.8 g-0.002 n10 -0.296 n20 -0.591 
+XRPUSDT  1h  S1 n=170 45.9% [39,53] base 49.6 g-0.082 n10 -0.220 n20 -0.357 
+XRPUSDT  1h  S2 n=423 52.5% [48,57] base 49.8 g+0.050 n10 -0.079 n20 -0.208 
+XRPUSDT  1h  S3 n=258 46.1% [40,52] base 49.3 g-0.078 n10 -0.216 n20 -0.354 
+XRPUSDT  1h  S4 n=190 51.1% [44,58] base 50.0 g+0.021 n10 -0.094 n20 -0.209 
+XRPUSDT  1h  S5 n=283 51.9% [46,58] base 49.6 g+0.039 n10 -0.095 n20 -0.228 
+XRPUSDT  1h  S6 n=1331 50.4% [48,53] base 49.6 g+0.009 n10 -0.122 n20 -0.253 
+XRPUSDT  1h  S7 n=96 52.1% [42,62] base 49.6 g+0.042 n10 -0.074 n20 -0.190 
+XRPUSDT  1h  S8 n=81 59.3% [48,69] base 49.5 g+0.185 n10 +0.033 n20 -0.120 
+XRPUSDT  1h  S9 n=333 51.7% [46,57] base 50.4 g+0.033 n10 -0.098 n20 -0.229 
+XRPUSDT  4h  S1 n=83 44.6% [34,55] base 49.7 g-0.108 n10 -0.164 n20 -0.220 
+XRPUSDT  4h  S2 n=215 50.2% [44,57] base 50.2 g+0.005 n10 -0.050 n20 -0.105 
+XRPUSDT  4h  S3 n=127 40.9% [33,50] base 48.8 g-0.181 n10 -0.238 n20 -0.295 
+XRPUSDT  4h  S4 n=90 48.9% [39,59] base 49.9 g-0.022 n10 -0.071 n20 -0.119 
+XRPUSDT  4h  S6 n=1141 47.4% [45,50] base 49.0 g-0.052 n10 -0.107 n20 -0.163 
+XRPUSDT  4h  S7 n=190 47.4% [40,54] base 49.7 g-0.053 n10 -0.107 n20 -0.162 
+XRPUSDT  4h  S8 n=46 52.2% [38,66] base 50.3 g+0.043 n10 -0.018 n20 -0.080 
+XRPUSDT  4h  S9 n=173 45.1% [38,53] base 51.3 g-0.098 n10 -0.152 n20 -0.205 
+XRPUSDT  5m  S1 n=324 46.9% [42,52] base 49.8 g-0.062 n10 -0.598 n20 -1.134 
+XRPUSDT  5m  S2 n=891 48.0% [45,51] base 49.9 g-0.039 n10 -0.545 n20 -1.052 
+XRPUSDT  5m  S3 n=543 49.0% [45,53] base 49.8 g-0.020 n10 -0.544 n20 -1.067 
+XRPUSDT  5m  S4 n=282 43.6% [38,49] base 50.0 g-0.128 n10 -0.557 n20 -0.986 
+XRPUSDT  5m  S5 n=52 38.5% [26,52] base 50.0 g-0.231 n10 -0.685 n20 -1.140 
+XRPUSDT  5m  S6 n=333 47.7% [42,53] base 49.8 g-0.045 n10 -0.555 n20 -1.065 
+XRPUSDT  5m  S8 n=189 47.1% [40,54] base 49.8 g-0.058 n10 -0.658 n20 -1.259 
+XRPUSDT  5m  S9 n=676 52.2% [48,56] base 50.0 g+0.044 n10 -0.456 n20 -0.957 

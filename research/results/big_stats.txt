@@ -1,0 +1,217 @@
+BTCUSDT 15m none n 39999 2025-10-07 cut 2026-06-14 fetch 7137 comp 203
+   abs2  tot 634 k 1.5 | test n 291 50.5% CI 45-56 R 0.009 base 49.8 none
+   dd2   tot 1252 k 0.75 | test n 524 49.8% CI 46-54 R -0.004 base 48.9 none
+   abs1  tot 159 k 1.5 | test n 75 47.3% CI 36-59 R -0.066 base 49.8 none
+   exh   tot 1237 k 1.5 | test n 509 53.9% CI 50-58 R 0.079 base 49.8 none
+   cvd   tot 637 k 1.5 | test n 278 49.8% CI 44-56 R -0.004 base 49.8 none
+BTCUSDT 15m htf n 39999 2025-10-07 cut 2026-06-14 fetch 7137 comp 138
+   abs2  tot 327 k 1.5 | test n 152 53.7% CI 46-62 R 0.067 base 51.7 none
+   dd2   tot 459 k 0.75 | test n 181 56.9% CI 50-64 R 0.138 base 49.8 none
+   abs1  tot 87 k 1.5 | test n 39 44.7% CI 30-60 R -0.127 base 51.7 none
+   exh   tot 457 k 1.5 | test n 183 51.1% CI 44-58 R 0.021 base 51.7 none
+   cvd   tot 258 k 1 | test n 99 48.5% CI 39-58 R -0.030 base 50.4 none
+BTCUSDT 15m lny n 39999 2025-10-07 cut 2026-06-14 fetch 7137 comp 492
+   abs2  tot 363 k 1.5 | test n 161 50.0% CI 42-58 R -0.006 base 49.7 none
+   dd2   tot 820 k 0.75 | test n 337 47.8% CI 42-53 R -0.045 base 48.7 none
+   abs1  tot 81 k 1.5 | test n 38 48.6% CI 33-64 R -0.051 base 49.7 none
+   exh   tot 843 k 1 | test n 345 55.2% CI 50-60 R 0.106 base 49.3 maybe
+   cvd   tot 424 k 1.5 | test n 185 50.5% CI 43-58 R 0.010 base 49.7 none
+BTCUSDT 1h none n 19999 2024-08-17 cut 2025-12-30 fetch 3319 comp 111
+   abs2  tot 80 k 1 | test n 36 47.2% CI 32-63 R -0.056 base 49.1 none
+   dd2   tot 702 k 1.5 | test n 284 45.7% CI 40-52 R -0.084 base 49.8 none
+   abs1  tot 21 k 1 | test n 9 66.7% CI 35-88 R 0.333 base 49.2 few
+   exh   tot 744 k 1.5 | test n 262 50.0% CI 44-56 R 0.003 base 49.7 none
+   cvd   tot 339 k 1.5 | test n 132 48.1% CI 40-57 R -0.038 base 49.7 none
+BTCUSDT 1h htf n 19999 2024-08-17 cut 2025-12-30 fetch 3319 comp 157
+   abs2  tot 34 k 1 | test n 24 50.0% CI 31-69 R 0.000 base 52.0 few
+   dd2   tot 255 k 1.5 | test n 95 45.2% CI 35-55 R -0.093 base 52.6 none
+   abs1  tot 9 k 1 | test n 5 80.0% CI 38-96 R 0.600 base 52.1 few
+   exh   tot 264 k 1.5 | test n 85 55.4% CI 45-66 R 0.115 base 52.5 none
+   cvd   tot 153 k 1.5 | test n 49 42.9% CI 30-57 R -0.143 base 52.5 none
+BTCUSDT 1h lny n 19999 2024-08-17 cut 2025-12-30 fetch 3319 comp 156
+   abs2  tot 60 k 1 | test n 29 51.7% CI 34-69 R 0.034 base 49.0 few
+   dd2   tot 454 k 1.5 | test n 190 43.9% CI 37-51 R -0.121 base 49.7 none
+   abs1  tot 16 k 1 | test n 6 66.7% CI 30-90 R 0.333 base 49.0 few
+   exh   tot 519 k 1.5 | test n 183 47.0% CI 40-54 R -0.056 base 49.7 none
+   cvd   tot 237 k 1.5 | test n 96 46.3% CI 37-56 R -0.074 base 49.7 none
+ETHUSDT 15m none n 39999 2025-10-07 cut 2026-06-14 fetch 6434 comp 138
+   abs2  tot 521 k 1.5 | test n 215 50.7% CI 44-57 R 0.020 base 49.9 none
+   dd2   tot 1248 k 1 | test n 504 49.0% CI 45-53 R -0.020 base 49.5 none
+   abs1  tot 123 k 1.5 | test n 60 48.3% CI 36-61 R -0.033 base 49.9 none
+   exh   tot 1149 k 1 | test n 431 51.2% CI 46-56 R 0.023 base 49.6 none
+   cvd   tot 624 k 1 | test n 233 49.8% CI 43-56 R -0.004 base 49.6 none
+ETHUSDT 15m htf n 39999 2025-10-07 cut 2026-06-14 fetch 6434 comp 80
+   abs2  tot 241 k 1.5 | test n 91 50.5% CI 40-61 R 0.011 base 50.0 none
+   dd2   tot 480 k 1 | test n 184 48.9% CI 42-56 R -0.022 base 49.3 none
+   abs1  tot 62 k 1.5 | test n 29 41.4% CI 26-59 R -0.172 base 50.0 few
+   exh   tot 466 k 1.5 | test n 173 44.7% CI 37-52 R -0.107 base 50.0 none
+   cvd   tot 260 k 1 | test n 97 49.5% CI 40-59 R -0.010 base 49.4 none
+ETHUSDT 15m lny n 39999 2025-10-07 cut 2026-06-14 fetch 6434 comp 314
+   abs2  tot 352 k 1.5 | test n 144 52.1% CI 44-60 R 0.046 base 49.9 none
+   dd2   tot 829 k 1 | test n 323 47.4% CI 42-53 R -0.053 base 49.5 none
+   abs1  tot 71 k 1.5 | test n 34 47.1% CI 31-63 R -0.059 base 50.2 none
+   exh   tot 774 k 1 | test n 284 51.2% CI 45-57 R 0.025 base 49.5 none
+   cvd   tot 438 k 1 | test n 162 48.8% CI 41-56 R -0.025 base 49.5 none
+ETHUSDT 1h none n 19999 2024-08-17 cut 2025-12-30 fetch 3384 comp 27
+   abs2  tot 74 k 1.5 | test n 42 45.2% CI 31-60 R -0.095 base 49.8 none
+   dd2   tot 686 k 1 | test n 267 45.7% CI 40-52 R -0.086 base 49.2 none
+   abs1  tot 18 k 1 | test n 9 44.4% CI 19-73 R -0.111 base 49.0 few
+   exh   tot 720 k 0.75 | test n 243 49.4% CI 43-56 R -0.012 base 48.7 none
+   cvd   tot 312 k 0.75 | test n 113 52.2% CI 43-61 R 0.044 base 48.7 none
+ETHUSDT 1h htf n 19999 2024-08-17 cut 2025-12-30 fetch 3384 comp 23
+   abs2  tot 35 k 1 | test n 23 47.8% CI 29-67 R -0.043 base 51.7 few
+   dd2   tot 239 k 1 | test n 92 47.8% CI 38-58 R -0.043 base 51.6 none
+   abs1  tot 7 k 1 | test n 3 66.7% CI 21-94 R 0.333 base 51.8 few
+   exh   tot 260 k 0.75 | test n 102 52.0% CI 42-61 R 0.039 base 50.4 none
+   cvd   tot 142 k 1.5 | test n 45 33.3% CI 21-48 R -0.333 base 51.9 none
+ETHUSDT 1h lny n 19999 2024-08-17 cut 2025-12-30 fetch 3384 comp 174
+   abs2  tot 54 k 1.5 | test n 26 46.2% CI 29-65 R -0.077 base 49.5 few
+   dd2   tot 431 k 1 | test n 173 44.5% CI 37-52 R -0.110 base 49.0 none
+   abs1  tot 16 k 1 | test n 8 37.5% CI 14-69 R -0.250 base 48.7 few
+   exh   tot 503 k 0.75 | test n 174 50.0% CI 43-57 R 0.000 base 48.3 none
+   cvd   tot 201 k 0.75 | test n 77 49.4% CI 38-60 R -0.013 base 48.4 none
+SOLUSDT 15m none n 39999 2025-10-07 cut 2026-06-14 fetch 6392 comp 99
+   abs2  tot 551 k 1.5 | test n 221 44.3% CI 38-51 R -0.113 base 49.8 none
+   dd2   tot 1298 k 1.5 | test n 508 50.3% CI 46-55 R 0.009 base 49.9 none
+   abs1  tot 100 k 1 | test n 40 30.0% CI 18-45 R -0.400 base 49.7 none
+   exh   tot 1242 k 1.5 | test n 489 54.1% CI 50-58 R 0.081 base 49.8 none
+   cvd   tot 719 k 1.5 | test n 276 48.2% CI 42-54 R -0.033 base 49.8 none
+SOLUSDT 15m htf n 39999 2025-10-07 cut 2026-06-14 fetch 6392 comp 45
+   abs2  tot 271 k 1.5 | test n 103 47.5% CI 38-57 R -0.047 base 50.6 none
+   dd2   tot 489 k 1.5 | test n 179 54.5% CI 47-62 R 0.097 base 50.6 none
+   abs1  tot 47 k 1 | test n 18 44.4% CI 25-66 R -0.111 base 50.2 few
+   exh   tot 495 k 1.5 | test n 185 57.3% CI 50-64 R 0.146 base 50.6 none
+   cvd   tot 297 k 0.75 | test n 111 47.7% CI 39-57 R -0.045 base 49.5 none
+SOLUSDT 15m lny n 39999 2025-10-07 cut 2026-06-14 fetch 6392 comp 350
+   abs2  tot 341 k 1.5 | test n 130 44.6% CI 36-53 R -0.108 base 49.8 none
+   dd2   tot 854 k 1.5 | test n 331 48.9% CI 44-54 R -0.017 base 49.8 none
+   abs1  tot 54 k 1 | test n 22 31.8% CI 16-53 R -0.364 base 49.5 few
+   exh   tot 811 k 1.5 | test n 305 56.6% CI 51-62 R 0.130 base 49.8 maybe
+   cvd   tot 492 k 1 | test n 188 46.8% CI 40-54 R -0.064 base 49.6 none
+SOLUSDT 1h none n 19999 2024-08-17 cut 2025-12-30 fetch 3262 comp 28
+   abs2  tot 48 k 1 | test n 31 45.2% CI 29-62 R -0.097 base 49.1 none
+   dd2   tot 678 k 1 | test n 278 46.8% CI 41-53 R -0.065 base 49.2 none
+   abs1  tot 11 k 1 | test n 4 50.0% CI 15-85 R 0.000 base 48.5 few
+   exh   tot 836 k 1.5 | test n 274 46.0% CI 40-52 R -0.080 base 49.7 none
+   cvd   tot 358 k 1 | test n 141 46.1% CI 38-54 R -0.078 base 49.2 none
+SOLUSDT 1h htf n 19999 2024-08-17 cut 2025-12-30 fetch 3262 comp 29
+   abs2  tot 26 k 1 | test n 16 56.3% CI 33-77 R 0.125 base 50.0 few
+   dd2   tot 236 k 1.5 | test n 100 45.3% CI 36-55 R -0.083 base 51.6 none
+   abs1  tot 7 k 1 | test n 2 50.0% CI 9-91 R 0.000 base 50.2 few
+   exh   tot 309 k 0.75 | test n 105 44.8% CI 36-54 R -0.105 base 48.9 none
+   cvd   tot 155 k 1 | test n 61 39.3% CI 28-52 R -0.213 base 50.5 none
+SOLUSDT 1h lny n 19999 2024-08-17 cut 2025-12-30 fetch 3262 comp 179
+   abs2  tot 36 k 1 | test n 22 45.5% CI 27-65 R -0.091 base 49.2 few
+   dd2   tot 438 k 1.5 | test n 183 44.9% CI 38-52 R -0.098 base 49.5 none
+   abs1  tot 9 k 1 | test n 3 66.7% CI 21-94 R 0.333 base 48.7 few
+   exh   tot 550 k 1 | test n 191 47.6% CI 41-55 R -0.047 base 49.2 none
+   cvd   tot 225 k 1 | test n 92 44.6% CI 35-55 R -0.109 base 49.2 none
+BNBUSDT 15m none n 39999 2025-10-07 cut 2026-06-14 fetch 6396 comp 62
+   abs2  tot 589 k 1 | test n 306 48.0% CI 43-54 R -0.039 base 49.6 none
+   dd2   tot 1258 k 1 | test n 528 48.5% CI 44-53 R -0.030 base 49.7 none
+   abs1  tot 103 k 0.75 | test n 50 60.0% CI 46-72 R 0.200 base 49.2 none
+   exh   tot 1280 k 0.75 | test n 482 49.6% CI 45-54 R -0.008 base 49.3 none
+   cvd   tot 540 k 0.75 | test n 264 53.4% CI 47-59 R 0.068 base 49.4 none
+BNBUSDT 15m htf n 39999 2025-10-07 cut 2026-06-14 fetch 6396 comp 69
+   abs2  tot 255 k 1.5 | test n 119 55.6% CI 47-64 R 0.111 base 50.4 none
+   dd2   tot 470 k 1 | test n 200 49.0% CI 42-56 R -0.020 base 49.7 none
+   abs1  tot 49 k 0.75 | test n 21 52.4% CI 32-72 R 0.048 base 48.9 few
+   exh   tot 511 k 0.75 | test n 188 49.5% CI 42-57 R -0.011 base 48.8 none
+   cvd   tot 226 k 0.75 | test n 112 47.3% CI 38-57 R -0.054 base 48.8 none
+BNBUSDT 15m lny n 39999 2025-10-07 cut 2026-06-14 fetch 6396 comp 295
+   abs2  tot 311 k 1 | test n 166 53.0% CI 45-60 R 0.060 base 49.5 none
+   dd2   tot 793 k 1 | test n 324 46.6% CI 41-52 R -0.068 base 49.7 none
+   abs1  tot 51 k 0.75 | test n 27 55.6% CI 37-72 R 0.111 base 49.2 few
+   exh   tot 823 k 0.75 | test n 302 48.7% CI 43-54 R -0.026 base 49.2 none
+   cvd   tot 363 k 0.75 | test n 170 54.7% CI 47-62 R 0.094 base 49.3 none
+BNBUSDT 1h none n 19999 2024-08-17 cut 2025-12-30 fetch 3242 comp 25
+   abs2  tot 66 k 1 | test n 44 50.0% CI 36-64 R 0.000 base 49.3 none
+   dd2   tot 662 k 1.5 | test n 264 46.9% CI 41-53 R -0.060 base 49.9 none
+   abs1  tot 15 k 1 | test n 9 77.8% CI 45-94 R 0.556 base 49.7 few
+   exh   tot 750 k 1 | test n 267 45.3% CI 39-51 R -0.094 base 49.5 none
+   cvd   tot 306 k 1.5 | test n 126 48.4% CI 40-57 R -0.032 base 50.0 none
+BNBUSDT 1h htf n 19999 2024-08-17 cut 2025-12-30 fetch 3242 comp 26
+   abs2  tot 27 k 1 | test n 22 45.5% CI 27-65 R -0.091 base 50.6 few
+   dd2   tot 274 k 1 | test n 107 46.7% CI 38-56 R -0.065 base 50.7 none
+   abs1  tot 5 k 1 | test n 3 66.7% CI 21-94 R 0.333 base 51.2 few
+   exh   tot 300 k 1.5 | test n 103 47.6% CI 38-57 R -0.049 base 52.2 none
+   cvd   tot 165 k 1.5 | test n 63 52.4% CI 40-64 R 0.048 base 52.3 none
+BNBUSDT 1h lny n 19999 2024-08-17 cut 2025-12-30 fetch 3242 comp 179
+   abs2  tot 55 k 1 | test n 37 54.1% CI 38-69 R 0.081 base 49.6 none
+   dd2   tot 434 k 1 | test n 195 49.7% CI 43-57 R -0.005 base 49.4 none
+   abs1  tot 12 k 1 | test n 7 71.4% CI 36-92 R 0.429 base 49.3 few
+   exh   tot 504 k 1 | test n 187 45.5% CI 38-53 R -0.091 base 49.4 none
+   cvd   tot 212 k 0.75 | test n 92 46.7% CI 37-57 R -0.065 base 48.8 none
+XRPUSDT 15m none n 39999 2025-10-07 cut 2026-06-14 fetch 6304 comp 86
+   abs2  tot 460 k 0.75 | test n 207 49.3% CI 43-56 R -0.014 base 49.0 none
+   dd2   tot 1473 k 1 | test n 598 51.8% CI 48-56 R 0.037 base 49.7 none
+   abs1  tot 92 k 1 | test n 47 40.4% CI 28-55 R -0.191 base 49.7 none
+   exh   tot 1402 k 1 | test n 553 45.0% CI 41-49 R -0.099 base 49.7 none
+   cvd   tot 1002 k 1 | test n 412 51.5% CI 47-56 R 0.029 base 49.8 none
+XRPUSDT 15m htf n 39999 2025-10-07 cut 2026-06-14 fetch 6304 comp 47
+   abs2  tot 197 k 0.75 | test n 76 47.4% CI 37-58 R -0.053 base 49.2 none
+   dd2   tot 508 k 1 | test n 209 55.0% CI 48-62 R 0.100 base 49.9 none
+   abs1  tot 48 k 1 | test n 24 41.7% CI 24-61 R -0.167 base 49.8 few
+   exh   tot 529 k 1 | test n 212 42.9% CI 36-50 R -0.142 base 49.9 none
+   cvd   tot 372 k 1 | test n 160 52.5% CI 45-60 R 0.050 base 49.9 none
+XRPUSDT 15m lny n 39999 2025-10-07 cut 2026-06-14 fetch 6304 comp 346
+   abs2  tot 282 k 1.5 | test n 128 41.3% CI 33-50 R -0.174 base 49.8 none
+   dd2   tot 946 k 1 | test n 390 52.3% CI 47-57 R 0.046 base 49.6 none
+   abs1  tot 48 k 1 | test n 25 40.0% CI 23-59 R -0.200 base 49.4 few
+   exh   tot 878 k 0.75 | test n 340 46.2% CI 41-51 R -0.076 base 49.0 none
+   cvd   tot 646 k 1.5 | test n 261 52.7% CI 47-59 R 0.056 base 50.0 none
+XRPUSDT 1h none n 19999 2024-08-17 cut 2025-12-30 fetch 3219 comp 24
+   abs2  tot 42 k 1 | test n 27 40.7% CI 25-59 R -0.185 base 48.2 few
+   dd2   tot 725 k 1 | test n 287 43.9% CI 38-50 R -0.122 base 49.5 none
+   abs1  tot 8 k 1 | test n 6 66.7% CI 30-90 R 0.333 base 48.8 few
+   exh   tot 750 k 1.5 | test n 305 48.0% CI 42-54 R -0.042 base 49.6 none
+   cvd   tot 463 k 1 | test n 187 51.3% CI 44-58 R 0.027 base 50.7 none
+XRPUSDT 1h htf n 19999 2024-08-17 cut 2025-12-30 fetch 3219 comp 49
+   abs2  tot 11 k 1 | test n 5 20.0% CI 4-62 R -0.600 base 51.8 few
+   dd2   tot 250 k 1.5 | test n 92 45.7% CI 36-56 R -0.087 base 53.0 none
+   abs1  tot 3 k 1 | test n 2 50.0% CI 9-91 R 0.000 base 50.5 few
+   exh   tot 293 k 1.5 | test n 112 49.1% CI 40-58 R -0.022 base 52.4 none
+   cvd   tot 174 k 1.5 | test n 76 55.4% CI 44-66 R 0.104 base 53.8 none
+XRPUSDT 1h lny n 19999 2024-08-17 cut 2025-12-30 fetch 3219 comp 151
+   abs2  tot 30 k 1 | test n 19 47.4% CI 27-68 R -0.053 base 48.2 few
+   dd2   tot 470 k 1.5 | test n 188 46.5% CI 40-54 R -0.071 base 50.0 none
+   abs1  tot 6 k 1 | test n 4 100.0% CI 51-100 R 1.000 base 48.4 few
+   exh   tot 502 k 1.5 | test n 216 50.7% CI 44-57 R 0.010 base 49.5 none
+   cvd   tot 318 k 1.5 | test n 128 55.9% CI 47-64 R 0.119 base 51.5 none
+PAXGUSDT 15m none n 39999 2025-10-07 cut 2026-06-14 fetch 6338 comp 68
+   abs2  tot 1702 k 1 | test n 837 48.6% CI 45-52 R -0.029 base 49.2 none
+   dd2   tot 1376 k 1.5 | test n 556 51.1% CI 47-55 R 0.021 base 49.5 none
+   abs1  tot 334 k 1 | test n 177 54.0% CI 47-61 R 0.078 base 49.2 none
+   exh   tot 1323 k 1.5 | test n 560 49.2% CI 45-53 R -0.013 base 49.5 none
+   cvd   tot 692 k 1 | test n 244 49.2% CI 43-55 R -0.016 base 49.5 none
+PAXGUSDT 15m htf n 39999 2025-10-07 cut 2026-06-14 fetch 6338 comp 71
+   abs2  tot 838 k 1.5 | test n 398 50.6% CI 46-56 R 0.013 base 50.5 none
+   dd2   tot 505 k 1.5 | test n 205 50.3% CI 43-57 R -0.001 base 50.3 none
+   abs1  tot 158 k 1 | test n 77 53.2% CI 42-64 R 0.065 base 49.8 none
+   exh   tot 492 k 1.5 | test n 220 47.9% CI 41-55 R -0.037 base 50.7 none
+   cvd   tot 254 k 1.5 | test n 94 46.2% CI 36-56 R -0.073 base 51.2 none
+PAXGUSDT 15m lny n 39999 2025-10-07 cut 2026-06-14 fetch 6338 comp 297
+   abs2  tot 1089 k 1.5 | test n 548 50.6% CI 46-55 R 0.011 base 49.6 none
+   dd2   tot 868 k 1 | test n 344 46.9% CI 42-52 R -0.063 base 49.4 none
+   abs1  tot 212 k 1.5 | test n 115 55.3% CI 46-64 R 0.109 base 49.3 none
+   exh   tot 771 k 1.5 | test n 335 52.1% CI 47-58 R 0.048 base 49.7 none
+   cvd   tot 460 k 1 | test n 171 47.4% CI 40-55 R -0.053 base 49.5 none
+PAXGUSDT 1h none n 19999 2024-08-17 cut 2025-12-30 fetch 3205 comp 27
+   abs2  tot 604 k 1.5 | test n 277 51.3% CI 45-57 R 0.025 base 49.2 none
+   dd2   tot 702 k 1.5 | test n 294 46.1% CI 40-52 R -0.079 base 49.4 none
+   abs1  tot 115 k 0.75 | test n 68 54.4% CI 43-66 R 0.088 base 48.0 none
+   exh   tot 627 k 0.75 | test n 305 52.0% CI 46-58 R 0.038 base 48.1 none
+   cvd   tot 494 k 1.5 | test n 184 45.4% CI 38-53 R -0.079 base 50.2 none
+PAXGUSDT 1h htf n 19999 2024-08-17 cut 2025-12-30 fetch 3205 comp 23
+   abs2  tot 300 k 1.5 | test n 136 52.9% CI 45-61 R 0.059 base 51.0 none
+   dd2   tot 250 k 1.5 | test n 106 43.0% CI 34-53 R -0.139 base 51.5 none
+   abs1  tot 52 k 0.75 | test n 20 80.0% CI 58-92 R 0.600 base 49.8 few
+   exh   tot 226 k 1.5 | test n 119 51.3% CI 42-60 R 0.031 base 51.6 none
+   cvd   tot 186 k 1.5 | test n 78 40.8% CI 30-52 R -0.163 base 52.0 none
+PAXGUSDT 1h lny n 19999 2024-08-17 cut 2025-12-30 fetch 3205 comp 176
+   abs2  tot 421 k 1.5 | test n 184 47.8% CI 41-55 R -0.044 base 49.3 none
+   dd2   tot 454 k 1.5 | test n 178 46.4% CI 39-54 R -0.073 base 49.7 none
+   abs1  tot 81 k 0.75 | test n 44 56.8% CI 42-70 R 0.136 base 48.0 none
+   exh   tot 384 k 0.75 | test n 178 50.9% CI 44-58 R 0.014 base 48.2 none
+   cvd   tot 316 k 1.5 | test n 112 45.1% CI 36-55 R -0.076 base 50.3 none
+reqs 462 errs 0
