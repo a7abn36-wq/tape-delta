@@ -12,7 +12,7 @@ DEFS.fork = { n: 3, ic: 'Ψ', name: ['Andrews pitchfork: tap pivot, then the nex
 DEFS.pos = { n: 3, ic: 'R:R', name: ['Long/short position: tap entry, then stop, then target', 'مركز شراء/بيع: دوس الدخول وبعدين الوقف وبعدين الهدف'] };
 export const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 export const FIBX = [0, 0.618, 1, 1.272, 1.618, 2, 2.618];
-const COL = ['#9aa7bd', '#ef5350', '#ff9800', '#e6b84a', '#26a69a', '#4c8dff', '#b58cff', '#ff9ff3'];
+const COL = ['#9aa7bd', '#ff2d55', '#ff9a1f', '#ffc400', '#00ffa3', '#2d9bff', '#b58cff', '#ff9ff3'];
 const lvCol = i => COL[(i + 1) % COL.length];
 const fmtL = l => (Math.round(l * 1000) / 1000).toString();
 export const has = t => !!DEFS[t];
@@ -58,14 +58,14 @@ export function render(ch, g, th, d, sel) {
     const S0 = segs(ch, d); if (!S0.length) return; const [E, SL, TP] = S0, x0 = E[0].x, x1 = E[1].x, [A, B, C] = d.pts, lw = d.w || (sel ? 2.4 : 1.4);
     const risk = Math.abs(A.p - B.p), rew = Math.abs(C.p - A.p), long = C.p > A.p && B.p < A.p, short = C.p < A.p && B.p > A.p, ok = long || short, rr = risk > 0 ? rew / risk : 0; const pc = v => (v >= 0 ? '+' : '') + (v / A.p * 100).toFixed(2) + '%';
     g.save(); g.beginPath(); g.rect(0, 0, ch.plotW, ch.lay ? ch.lay.mainH : ch.H); g.clip(); g.setLineDash([]);
-    g.globalAlpha = .16; g.fillStyle = '#ef5350'; g.fillRect(x0, Math.min(E[0].y, SL[0].y), x1 - x0, Math.abs(SL[0].y - E[0].y)); g.fillStyle = '#26a69a'; g.fillRect(x0, Math.min(E[0].y, TP[0].y), x1 - x0, Math.abs(TP[0].y - E[0].y)); g.globalAlpha = 1;
+    g.globalAlpha = .16; g.fillStyle = '#ff2d55'; g.fillRect(x0, Math.min(E[0].y, SL[0].y), x1 - x0, Math.abs(SL[0].y - E[0].y)); g.fillStyle = '#00ffa3'; g.fillRect(x0, Math.min(E[0].y, TP[0].y), x1 - x0, Math.abs(TP[0].y - E[0].y)); g.globalAlpha = 1;
     const ln = (S, c) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(S[0].x, S[0].y); g.lineTo(S[1].x, S[1].y); g.stroke(); };
-    ln(E, d.color || '#9aa7bd'); ln(SL, '#ef5350'); ln(TP, '#26a69a'); g.font = 'bold 10px system-ui'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    ln(E, d.color || '#9aa7bd'); ln(SL, '#ff2d55'); ln(TP, '#00ffa3'); g.font = 'bold 10px system-ui'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     const lab = (t, x, y, c) => { g.fillStyle = c; g.fillText(t, x, y); };
     lab(`${ok ? (long ? 'LONG' : 'SHORT') : 'check side'}  R:R ${rr.toFixed(2)}  ${fmtP(A.p, ch.dec)}`, x0 + 4, E[0].y - 4, d.color || '#9aa7bd');
-    lab(`Stop ${fmtP(B.p, ch.dec)} (${pc(B.p - A.p)})`, x0 + 4, SL[0].y + (B.p < A.p ? 11 : -4), '#ef5350');
-    lab(`Target ${fmtP(C.p, ch.dec)} (${pc(C.p - A.p)})`, x0 + 4, TP[0].y + (C.p < A.p ? 11 : -4), '#26a69a');
-    if (!ok) lab('stop and target must be on opposite sides of entry', x0 + 4, E[0].y + 22, '#e6b84a');
+    lab(`Stop ${fmtP(B.p, ch.dec)} (${pc(B.p - A.p)})`, x0 + 4, SL[0].y + (B.p < A.p ? 11 : -4), '#ff2d55');
+    lab(`Target ${fmtP(C.p, ch.dec)} (${pc(C.p - A.p)})`, x0 + 4, TP[0].y + (C.p < A.p ? 11 : -4), '#00ffa3');
+    if (!ok) lab('stop and target must be on opposite sides of entry', x0 + 4, E[0].y + 22, '#ffc400');
     g.restore(); return;
   }
   const S = segs(ch, d); if (!S.length) return; const lw = d.w || (sel ? 2.4 : 1.4); g.save(); g.beginPath(); g.rect(0, 0, ch.plotW, ch.lay ? ch.lay.mainH : ch.H); g.clip(); g.strokeStyle = g.fillStyle = col; g.lineWidth = lw; g.setLineDash([]);

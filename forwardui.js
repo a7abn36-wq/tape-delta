@@ -3,7 +3,7 @@ import { isAr } from './i18n.js';
 const $ = s => document.querySelector(s);
 const pc = v => isFinite(v) ? Math.round(v * 100) + '%' : '-', rr = v => isFinite(v) ? (v >= 0 ? '+' : '') + v.toFixed(2) + 'R' : '-';
 const fmt = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-const oc = (x, ar) => x.o === 'w' ? '<b style="color:#1fbf75">WIN</b>' : x.o === 'l' ? '<b style="color:#e5484d">LOSS</b>' : x.o === 't' ? (ar ? 'وقت ' : 'timeout ') + rr(x.r) : (ar ? 'مفتوحة' : 'open');
+const oc = (x, ar) => x.o === 'w' ? '<b style="color:#00ffa3">WIN</b>' : x.o === 'l' ? '<b style="color:#ff2d55">LOSS</b>' : x.o === 't' ? (ar ? 'وقت ' : 'timeout ') + rr(x.r) : (ar ? 'مفتوحة' : 'open');
 export class Forward {
   constructor() { $('#fwX').onclick = () => { $('#fw').hidden = true; }; $('#fwRef').onclick = () => this.run(); }
   open() { $('#fw').hidden = false; this.run(); }
