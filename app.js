@@ -27,7 +27,7 @@ const $ = s => document.querySelector(s);
 const KEY = 'tapedelta.v2';
 const DEF = { evAl: { choch: false, sweep: false, delta: false, touch: false },
   symbol: 'BTCUSDT', tf: '15m', chartType: 'candles', theme: 'dark', tz: 'local', tool: 'cursor',
-  ind: { ict: true, ema9: false, ema21: false, ema50: false, ema200: false, vwap: false, delta: true, cvd: false, scvd: true, rsi: false, avwapAuto: true, liq: true, gold: true, goldAtr: true, goldTimes: true, magnet: true, regime: true, wyckoff: true, wySig: true, vwapBands: false, cvdDiv: true, ibor: false, bubbles: false, absGate: true, vp: false, flowsig: true, absorb: false, dDiv: false, bwg: false, wsk: false, ovRegime: false, ovVol: false, gFan: false, gSq: false, gSo9: false, gWheel: false, astro: false, evFvg: false, evSh: false },
+  ind: { ict: true, ema9: false, ema21: false, ema50: false, ema200: false, vwap: false, delta: true, cvd: false, scvd: true, rsi: false, avwapAuto: true, liq: true, gold: true, goldAtr: true, goldTimes: true, magnet: true, regime: true, wyckoff: true, wySig: true, vwapBands: false, cvdDiv: true, ibor: false, bubbles: false, absGate: true, vp: false, flowsig: true, absorb: false, dDiv: false, bwg: false, wsk: false, ovRegime: false, ovVol: false, gFan: false, gSq: false, gSo9: false, gWheel: false, astro: false, evFvg: false, evVpad: false, evLiq: false, evHcv: false, evSh: false },
   ict: { fvg: true, ob: true, liq: true, struct: true, kill: true, sessions: true, pd: true, ote: true },
   alerts: [], drawings: {}, templates: {}, avwaps: {}, trades: [], planRisk: 100, zoneAlerts: true,
 };
@@ -273,6 +273,7 @@ class App {
     <div class="note">${T('By direction', 'حسب الاتجاه')} (n · win · avg R)</div>${grp(t => t.dir === 'long' ? T('Long', 'شراء') : T('Short', 'بيع'))}<div class="note">${T('By symbol', 'حسب الرمز')}</div>${grp(t => t.sym)}<div class="note">${T('By setup label at creation', 'حسب تصنيف الإعداد وقت الإنشاء')}</div>${grp(t => { const m = /^(.*?) \d+\/100/.exec(t.why || ''); return m ? m[1] : T('No setup', 'من غير إعداد'); })}<div class="note">${T('By session of entry (New York)', 'حسب جلسة الدخول (نيويورك)')}</div>${grp(t => sessionOf(t.created))}
     <div class="note">${T('Small samples mislead: under 30 trades these are not meaningful.', 'العينات الصغيرة مضللة: أقل من 30 صفقة الأرقام دي مش ليها معنى.')}</div>`;
   }
+  explainCustom(r) { const ar = isAr(); $('#sheetT').textContent = (ar ? 'شرح العلامة: ' : 'Marker: ') + r.t; $('#sheetB').innerHTML = r.h + `<div class="note">${ar ? 'وضع المبتدئ شغال: اضغط على أي علامة على الشارت. تقدر توقفه من الإعدادات.' : 'Beginner mode is on: tap any chart marker. Turn it off in Settings.'}</div>`; $('#sheet').hidden = false; this._noClose = Date.now() + 900; }
   explain(txt) { const ar = isAr(), r = explainHTML(txt, ar); $('#sheetT').textContent = ar ? 'شرح العلامة: ' + txt : 'Marker: ' + txt; $('#sheetB').innerHTML = r.html + `<div class="note">${ar ? 'وضع المبتدئ شغال: اضغط على أي علامة على الشارت. تقدر توقفه من الإعدادات.' : 'Beginner mode is on: tap any chart marker. Turn it off in Settings.'}</div>`; $('#sheet').hidden = false; this._noClose = Date.now() + 900; }
   openPlanner(keep) {
     this._sheet = 'plan'; const s = this.state; const sy = s.symbol; const df = this.planDefaults(); const p = this.price; const d = p ? decimals(p) : 2; const inp = (id, v) => `<input type="number" step="any" inputmode="decimal" id="${id}" value="${v != null && isFinite(v) ? (+v).toFixed(d) : ''}">`;
@@ -363,6 +364,9 @@ class App {
     ${chk('gWheel', 'Gann wheel (Square of 9 compass): the level prices around the swing price and where the current price sits. Same levels as SQ9, no signal', 'عجلة Gann (بوصلة Square of 9): أسعار المستويات حوالين سعر السوينج ومكان السعر الحالي. نفس مستويات SQ9، مفيش إشارة')}
     ${chk('evFvg', 'FVG fill speed: gaps with candles-to-fill count. MEASURED, NOT PROVEN', 'سرعة ملء FVG: الفجوات وعدد الشموع لحد الملء. مقاس، مش مثبت')}
     ${chk('evSh', 'Stop hunt (SH): low-volume break of a swing level then high-volume rejection. MEASURED, NOT PROVEN', 'صيد الستوب (SH): كسر سوينج بحجم قليل ثم رفض بحجم كبير. مقاس، مش مثبت')}
+    ${chk('evVpad', 'VPAD: price accelerates while volume fades. MEASURED, NOT PROVEN', 'VPAD: السعر بيتسارع والحجم بيضعف. مقاس، مش مثبت')}
+    ${chk('evLiq', 'LQ: multi-timeframe liquidity zones with score. MEASURED, NOT PROVEN', 'LQ: مناطق سيولة متعددة الفريمات بدرجة. مقاس، مش مثبت')}
+    ${chk('evHcv', 'HC: holder-cost AVWAP from last major swing. MEASURED, NOT PROVEN', 'HC: AVWAP تكلفة الحاملين من آخر سوينج كبير. مقاس، مش مثبت')}
     <div class="row"><span class="muted">${T('Fan 1x1 scale (x median candle range per bar)', 'مقياس 1x1 (× متوسط مدى الشمعة لكل شمعة)')}:</span> ${[[0, T('swing diagonal', 'قطر السوينج')], [0.25, 0.25], [0.5, 0.5], [1, 1]].map(([v, t]) => btn('fs:' + v, ov.fanScale === v, t)).join('')}</div>
     <div class="row"><span class="muted">${T('Gann anchor swing', 'سوينج المرساة')}:</span> ${[[0, T('latest', 'آخر واحد')], [1, T('one before', 'اللي قبله')], [2, T('two before', 'اللي قبله بواحد')]].map(([v, t]) => btn('anc:' + v, (ov.anc || 0) === v, t)).join('')}</div>
     <div class="row"><span class="muted">${T('Swing size (min ATR multiples)', 'حجم السوينج (أقل مضاعف ATR)')}:</span> ${[2, 4, 8].map(v => btn('zz:' + v, (ov.zz || 4) === v, v + '×')).join('')}</div>
@@ -847,7 +851,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v73'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v74'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});

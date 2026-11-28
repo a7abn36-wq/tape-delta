@@ -2,8 +2,8 @@
 // Rules are pre-registered in research/PREREG_fvg_sh.md. Uses only candles it is given (no look-ahead: each event is stamped at the candle where it becomes known).
 import { wilderATR } from './ict.js';
 export const P = { fvgMinAtr: 0.25, horizon: 60, N: 10, cost: 0.0008, pivL: 5, volN: 20, lowVol: 1.0, highVol: 1.2, maxBreak: 2, trainFrac: 0.6, shuffles: 2000, seed: 20261128, alpha: 0.05 / 12, minN: 30 };
-const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+export const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
 export function fvgEvents(c, atr = wilderATR(c)) {
   const out = [], n = c.length;
   for (let i = 2; i < n; i++) {
@@ -36,7 +36,7 @@ export function stopHunts(c) {
   out.sort((a, b) => a.r - b.r); return { events: out, breaches };
 }
 const gross = (c, e, N) => e.d * (c[e.at + N].c - c[e.at].c) / c[e.at].c;
-function summarize(c, ev, N, trade, lo, hi, rnd) { // ev: [{at,d}], trade: +1 continuation as labelled, -1 reversed
+export function summarize(c, ev, N, trade, lo, hi, rnd) { // ev: [{at,d}], trade: +1 continuation as labelled, -1 reversed
   const E = ev.filter(e => e.at + N < c.length), g = E.map(e => trade * gross(c, e, N)), net = g.map(x => x - P.cost), n = E.length;
   if (!n) return { n: 0 };
   const real = mean(g), dirs = E.map(e => e.d); let ge = 0; const R = P.shuffles, span = hi - lo - N;
