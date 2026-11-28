@@ -1,5 +1,5 @@
 // Black Wolf AI: bring-your-own-key AI assistant that sees the chart and operates the platform through tools.
-// The key lives only in this browser (localStorage) and is sent only to the provider the user picks. Never in the repo.
+// The key is kept for the session only unless the user ticks Remember (then localStorage). It is sent only to its own provider. Never in the repo.
 // Providers listed here answered a browser CORS preflight from github.io when checked (see PROVIDERS note).
 import { backtest, stats as btStats } from './backtest.js';
 import { TFS } from './data.js';
@@ -20,8 +20,11 @@ export const PROVIDERS = {
 export const SKILLS = { rules: 'always loaded', markets_basics: 'how markets and candles work', orderflow: 'delta, CVD, absorption, footprint', ict_smc: 'ICT / SMC layers', wolf_sk: 'Wolf SK sequence', gann: 'Gann fan, box, Square of 9, wheel', astro: 'planetary lines', algo_regime: 'regime ribbon, volatility strip', testing_honesty: 'how to test a claim', platform: 'layer keys and how to operate' };
 const LAYERS = ['ict', 'ema9', 'ema21', 'ema50', 'ema200', 'vwap', 'delta', 'cvd', 'scvd', 'rsi', 'avwapAuto', 'liq', 'flowsig', 'absGate', 'cvdDiv', 'absorb', 'dDiv', 'bwg', 'wsk', 'vp', 'regime', 'wyckoff', 'ibor', 'bubbles', 'ovRegime', 'ovVol', 'gFan', 'gSq', 'gSo9', 'gWheel', 'astro'];
 const KEYP = 'bw_ai_key_', skillCache = {};
-export const getKey = p => { try { return localStorage.getItem(KEYP + p) || ''; } catch { return ''; } };
-export const setKey = (p, k) => { try { k ? localStorage.setItem(KEYP + p, k) : localStorage.removeItem(KEYP + p); } catch { } };
+// Keys are session-only by default (sessionStorage: gone when the tab or app closes). localStorage only if the user ticks "Remember".
+const sget = (s, k) => { try { return s.getItem(k) || ''; } catch { return ''; } };
+export const getKey = p => sget(sessionStorage, KEYP + p) || sget(localStorage, KEYP + p);
+export const keyWhere = p => sget(localStorage, KEYP + p) ? 'device' : sget(sessionStorage, KEYP + p) ? 'session' : '';
+export const setKey = (p, k, remember) => { try { sessionStorage.removeItem(KEYP + p); localStorage.removeItem(KEYP + p); if (k) (remember ? localStorage : sessionStorage).setItem(KEYP + p, k); } catch { } };
 
 async function skill(name) { if (!SKILLS[name]) return 'Unknown skill. Available: ' + Object.keys(SKILLS).join(', '); if (!skillCache[name]) { const r = await fetch('./skills/' + name + '.md'); skillCache[name] = r.ok ? await r.text() : 'skill file not found'; } return skillCache[name]; }
 
@@ -85,7 +88,7 @@ async function callModel(prov, key, model, messages, base, onWait) {
 }
 async function callModelOnce(prov, key, model, messages, base) {
   if (prov === 'mock') return mockModel(messages);
-  const url = (base || PROVIDERS[prov].base).replace(/\/+$/, '') + '/chat/completions', ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+  const url = (prov === 'custom' ? base : PROVIDERS[prov].base).replace(/\/+$/, '') + '/chat/completions', ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   let r; try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', temperature: 0.2, max_tokens: 900 }) }); }
   catch (e) { throw new AIError(e.name === 'AbortError' ? L('Timed out after 60 s.', 'الرد اتأخر أكتر من 60 ثانية.') : L('Could not reach the provider (offline, blocked, or the provider does not allow browser calls).', 'مقدرتش أوصل للمزوّد. اتأكد من النت، أو المزوّد ده مش بيسمح بالطلبات من المتصفح.'), 'net'); } finally { clearTimeout(to); }
   if (!r.ok) { let m = '', fg = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || JSON.stringify(j); fg = (j.error && j.error.failed_generation) || ''; if (Array.isArray(j) && j[0] && j[0].error) m = j[0].error.message; } catch { } m = String(m).slice(0, 220).split(key).join('***');
@@ -131,6 +134,7 @@ export async function turn(app, hist, text, cfg, onEvent) {
 const CONN = 'bw_ai_conn';
 export const getConn = () => { try { return JSON.parse(localStorage.getItem(CONN) || 'null'); } catch { return null; } };
 const setConn = v => { try { v ? localStorage.setItem(CONN, JSON.stringify(v)) : localStorage.removeItem(CONN); } catch { } };
+// Only distinctive key prefixes map to a provider. Anything else returns [] and the user must choose the provider: a key is never tried across services.
 export function candidates(key) {
   if (/^AIza/.test(key)) return ['gemini'];
   if (/^gsk_/.test(key)) return ['groq'];
@@ -140,9 +144,7 @@ export function candidates(key) {
   if (/^xai-/.test(key)) return ['xai'];
   if (/^nvapi-/.test(key)) return ['nvidia'];
   if (/^sk-(proj|svcacct|admin)-/.test(key)) return ['openai'];
-  if (/^sk-[0-9a-f]{32}$/i.test(key)) return ['deepseek', 'openai'];
-  if (/^sk-/.test(key)) return ['openai', 'deepseek'];
-  return ['mistral', 'cerebras', 'groq', 'openrouter', 'gemini', 'openai', 'deepseek'];
+  return [];
 }
 const BLOCKED = { anthropic: () => L('Anthropic keys (sk-ant-) are not supported yet.', 'مفاتيح Anthropic (sk-ant-) لسه مش مدعومة.'), xai: () => L('xAI keys (xai-) are not supported yet.', 'مفاتيح xAI (xai-) لسه مش مدعومة.'), nvidia: () => L('NVIDIA blocks browser requests (no CORS), so this key cannot work here. Try Gemini, Groq, Cerebras or OpenRouter.', 'NVIDIA بتمنع الطلبات من المتصفح، فالمفتاح ده مش هيشتغل هنا. جرّب Gemini أو Groq أو Cerebras أو OpenRouter.') };
 const NOTCHAT = /embed|whisper|tts|speech|audio|image|dall|moderation|guard|rerank|ocr|transcri|realtime|vision-preview|imagen|veo|aqa|learnlm|gemma-?\d?-?\d*b?-?it$/i;
@@ -162,9 +164,9 @@ async function probe(prov, key) {
   catch { return { prov, ok: false, net: true }; } finally { clearTimeout(to); }
 }
 // returns {ok, prov, model, note} or {ok:false, msg}
-export async function detect(key) {
+export async function detect(key, forced) {
   key = (key || '').trim(); if (!key) return { ok: false, msg: L('Paste a key first.', 'الصق المفتاح الأول.') };
-  const cand = candidates(key); if (cand.length === 1 && BLOCKED[cand[0]]) return { ok: false, msg: BLOCKED[cand[0]]() };
+  const cand = forced ? [forced] : candidates(key); if (!cand.length) return { ok: false, needProvider: true, msg: L('Cannot tell the provider from this key. Choose it below. The key is sent only to the provider you choose.', 'مقدرتش أعرف المزوّد من شكل المفتاح. اختاره من تحت. المفتاح هيتبعت للمزوّد اللي تختاره بس.') }; if (cand.length === 1 && BLOCKED[cand[0]]) return { ok: false, msg: BLOCKED[cand[0]]() };
   const res = []; for (const p of cand) { const r = await probe(p, key); res.push(r);
     if (r.ok) { if (!r.model) return { ok: false, msg: PROVIDERS[p].name + L(' accepted the key but returned no usable chat model.', ' قبل المفتاح بس مرجّعش موديل شات مناسب.') }; return { ok: true, prov: p, model: r.model }; }
     if (r.status === 429) return { ok: true, prov: p, model: PROVIDERS[p].model, note: L('Rate limited right now (429). Using the default model, it may work in a minute.', 'المزوّد عامل حد استخدام دلوقتي (429). هستخدم الموديل الافتراضي، جرّب بعد دقيقة.') }; }
@@ -183,7 +185,7 @@ const fmtMsg = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g,
 export function renderCopilot(app) {
   const el = document.querySelector('#pane-cp'); if (!el) return; const ar = isAr(), T = (e, x) => ar ? x : e, st = app.state.ai ||= {}; app.cpHist ||= []; app.cpLog ||= [];
   let conn = getConn(); if (conn && conn.prov !== 'mock' && !getKey(conn.prov)) conn = null; if (app.cpMock) conn = { prov: 'mock', model: 'mock' };
-  if (conn && conn.prov !== 'mock' && !conn.v && !app.cpRe) { app.cpRe = 1; detect(getKey(conn.prov)).then(r => { if (r.ok) setConn({ prov: r.prov, model: r.model, v: 2 }); else setConn({ ...conn, v: 2 }); renderCopilot(app); }); }
+  if (conn && conn.prov !== 'mock' && !conn.v && !app.cpRe) { app.cpRe = 1; detect(getKey(conn.prov), conn.prov).then(r => { if (r.ok) setConn({ prov: r.prov, model: r.model, v: 2 }); else setConn({ ...conn, v: 2 }); renderCopilot(app); }); }
   const quick = [[T('Read the chart', 'اقرا الشارت'), 'Read the chart state and describe what is on it. Facts only.'], [T('Explain my layers', 'اشرحلي الطبقات'), 'Explain each layer that is on right now and what it does and does not tell me.'], [T('Gann wheel stats', 'قياس عجلة Gann'), 'Turn on the Gann wheel, then report its measured per-angle stats against the baseline.'], [T('Astro touch test', 'اختبار الفلك'), 'Turn on the astro layer and report the touch test result.'], [T('Run backtest', 'شغل باكتست'), 'Run the backtest on the visible candles and explain the numbers honestly.'], [T('Switch to 1h', 'حوّل 1س'), 'Switch the chart to the 1h timeframe.']];
   const adv = `<details class="cpadv" ${st.advOpen ? 'open' : ''}><summary>${T('Advanced', 'متقدم')}</summary>
     <div class="cprow"><select id="cpProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${conn && k === conn.prov ? 'selected' : ''}>${v.name}</option>`).join('')}</select><input id="cpModel" placeholder="model" value="${esc(conn ? conn.model : '')}" autocapitalize="off" spellcheck="false"></div>
@@ -192,17 +194,19 @@ export function renderCopilot(app) {
   const head = `<div class="cphd"><span class="cpn">BLACK WOLF <b>A&#8203;I</b></span><span class="cpsub">${T('sees your chart · NOT PROVEN · no predictions', 'بيشوف الشارت · مش مثبت · مفيش توقعات')}</span></div>`;
   const note = `<div class="note" style="margin:2px 0">${T('Your key stays only in this browser and is sent only to its own provider. Nothing goes to our code or repo.', 'المفتاح بيفضل في المتصفح ده بس وبيتبعت للمزوّد بتاعه بس. مفيش حاجة بتروح للكود أو الريبو.')}</div>`;
   if (!conn) {
-    el.innerHTML = `<div class="cp">${head}<div class="cpsetup"><div class="cpt">${T('Paste your API key', 'الصق مفتاح الـAPI')}</div><div class="cprow"><input id="cpKey" type="password" placeholder="AIza… gsk_… sk-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn on" id="cpGo">${T('Connect', 'اتصل')}</button></div><div id="cpMsg" class="cpmsg"></div>${note}<div class="note">${T('Works with Gemini, Groq, OpenRouter, Cerebras, Mistral, OpenAI, DeepSeek keys. Provider and model are picked for you.', 'شغال مع مفاتيح Gemini وGroq وOpenRouter وCerebras وMistral وOpenAI وDeepSeek. المزوّد والموديل بيتختاروا تلقائي.')}</div></div>${adv}</div>`;
-    const msg = el.querySelector('#cpMsg'), go = async () => { const inp = el.querySelector('#cpKey'), k = inp.value.trim(); if (!k) return; const btn = el.querySelector('#cpGo'); btn.disabled = true; msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); let r; try { r = await detect(k); } catch { r = { ok: false, msg: T('Unexpected error while checking the key.', 'حصل خطأ غير متوقع وأنا بتشيك على المفتاح.') }; }
-      btn.disabled = false; if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; return; } inp.value = ''; setKey(r.prov, k); setConn({ prov: r.prov, model: r.model, v: 2 }); app.cpNote = r.note || ''; renderCopilot(app); };
+    el.innerHTML = `<div class="cp">${head}<div class="cpsetup"><div class="cpt">${T('Paste your API key', 'الصق مفتاح الـAPI')}</div><div class="cprow"><input id="cpKey" type="password" placeholder="AIza… gsk_… sk-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn on" id="cpGo">${T('Connect', 'اتصل')}</button></div><div id="cpPick" class="cprow" hidden><select id="cpPv">${Object.entries(PROVIDERS).filter(([k]) => k !== 'mock' && k !== 'custom').map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select></div><label class="cprem"><input type="checkbox" id="cpRem"> ${T('Remember on this device', 'افتكر المفتاح على الجهاز ده')}</label><div class="note">${T('Off by default: the key is kept only until you close the app. If you tick it, it is stored in localStorage, which any script on this same site (a7abn36-wq.github.io) can read. Only remember a key you can replace.', 'مقفول افتراضيًا: المفتاح بيفضل لحد ما تقفل التطبيق بس. لو علّمت عليه بيتخزّن في localStorage، وأي سكريبت على نفس الموقع (a7abn36-wq.github.io) يقدر يقراه. افتكر مفتاح تقدر تبدّله بس.')}</div><div id="cpMsg" class="cpmsg"></div>${note}<div class="note">${T('Works with Gemini, Groq, OpenRouter, Cerebras, Mistral, OpenAI, DeepSeek keys. Provider and model are picked for you.', 'شغال مع مفاتيح Gemini وGroq وOpenRouter وCerebras وMistral وOpenAI وDeepSeek. المزوّد والموديل بيتختاروا تلقائي.')}</div></div>${adv}</div>`;
+    const msg = el.querySelector('#cpMsg'), go = async () => { const inp = el.querySelector('#cpKey'), k = inp.value.trim(); if (!k) return; const btn = el.querySelector('#cpGo'); btn.disabled = true; msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); const pk = el.querySelector('#cpPick'), forced = pk.hidden ? undefined : el.querySelector('#cpPv').value; let r; try { r = await detect(k, forced); } catch { r = { ok: false, msg: T('Unexpected error while checking the key.', 'حصل خطأ غير متوقع وأنا بتشيك على المفتاح.') }; }
+      btn.disabled = false; if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; if (r.needProvider) pk.hidden = false; return; } inp.value = ''; setKey(r.prov, k, el.querySelector('#cpRem').checked); setConn({ prov: r.prov, model: r.model, v: 2 }); app.cpNote = r.note || ''; renderCopilot(app); };
     el.querySelector('#cpGo').onclick = go; el.querySelector('#cpKey').onkeydown = e => { if (e.key === 'Enter') go(); };
     el.querySelector('.cpadv').ontoggle = e => { st.advOpen = e.target.open; };
-    el.querySelector('#cpManual').onclick = () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim() || PROVIDERS[p].model; st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; renderCopilot(app); return; } const msg = el.querySelector('#cpMsg'); if (getKey(p)) { setConn({ prov: p, model: m }); renderCopilot(app); return; } msg.className = 'cpmsg bad'; msg.textContent = T('No saved key for that provider. Paste the key above and Connect.', 'مفيش مفتاح متخزن للمزوّد ده. الصق المفتاح فوق واتصل.'); };
+    el.querySelector('#cpManual').onclick = async () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim(); st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; renderCopilot(app); return; } const k = el.querySelector('#cpKey').value.trim(), msg = el.querySelector('#cpMsg'); if (!k) { msg.className = 'cpmsg bad'; msg.textContent = T('Paste the key above first.', 'الصق المفتاح فوق الأول.'); return; }
+      if (p === 'custom') { if (!st.base || !m) { msg.className = 'cpmsg bad'; msg.textContent = T('Custom needs a base URL and a model.', 'Custom محتاج URL وموديل.'); return; } setKey('custom', k, el.querySelector('#cpRem').checked); setConn({ prov: 'custom', model: m, v: 2 }); renderCopilot(app); return; }
+      msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); const r = await detect(k, p); if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; return; } setKey(p, k, el.querySelector('#cpRem').checked); setConn({ prov: p, model: m || r.model, v: 2 }); app.cpNote = r.note || ''; renderCopilot(app); };
     el.querySelector('#cpProv').onchange = e => { el.querySelector('#cpModel').value = PROVIDERS[e.target.value].model; };
     return;
   }
   const P = PROVIDERS[conn.prov] || PROVIDERS.custom;
-  el.innerHTML = `<div class="cp">${head}<div class="cpconn"><span>${T('Connected', 'متصل')}: <b>${esc(P.name.replace(/ \(.*/, ''))} / ${esc(conn.model)}</b></span><span class="cpbtns"><button class="btn" id="cpNew">${T('Change key', 'غيّر المفتاح')}</button><button class="btn" id="cpForget">${T('Disconnect', 'افصل')}</button></span></div><div class="cprow"><a href="#" id="cpChg" class="cpadvl">${T('advanced', 'متقدم')}</a></div>${app.cpNote ? `<div class="cpmsg">${esc(app.cpNote)}</div>` : ''}
+  el.innerHTML = `<div class="cp">${head}<div class="cpconn"><span>${T('Connected', 'متصل')}: <b>${esc(P.name.replace(/ \(.*/, ''))} / ${esc(conn.model)}</b></span><span class="cpbtns"><button class="btn" id="cpNew">${T('Change key', 'غيّر المفتاح')}</button><button class="btn" id="cpForget">${T('Disconnect', 'افصل')}</button></span></div><div class="cprow cpwhere"><span>${keyWhere(conn.prov) === 'device' ? T('Key saved on this device', 'المفتاح متخزن على الجهاز') : conn.prov === 'mock' ? '' : T('Key kept for this session only', 'المفتاح لحد ما تقفل التطبيق بس')}</span>${conn.prov === 'mock' ? '' : `<a href="#" id="cpRm" class="cpadvl">${keyWhere(conn.prov) === 'device' ? T('stop remembering', 'بطّل تفتكر') : T('remember on this device', 'افتكر على الجهاز')}</a>`}</div><div class="cprow"><a href="#" id="cpChg" class="cpadvl">${T('advanced', 'متقدم')}</a></div>${app.cpNote ? `<div class="cpmsg">${esc(app.cpNote)}</div>` : ''}
     <div id="cpLog" class="cplog">${app.cpLog.length ? app.cpLog.join('') : `<div class="cpm sys">${T('I see this chart and can operate the platform: read candles and levels, switch symbol/timeframe, toggle layers, draw lines, run the backtest. I do not predict price. Gann, astro and SK are NOT PROVEN and I cite measured numbers.', 'بشوف الشارت ده وأقدر أشغّل المنصة: أقرا الشموع والمستويات، أغيّر العملة والفريم، أفتح وأقفل الطبقات، أرسم خطوط، وأشغّل الباكتست. مبتنبأش بالسعر. Gann والفلك وSK مش مثبتين وببني كلامي على أرقام اتقاست.')}</div>`}</div>
     <div class="cpq">${quick.map(([l, p]) => `<button class="btn" data-q="${esc(p)}">${l}</button>`).join('')}</div>
     <div class="cprow"><textarea id="cpIn" rows="2" placeholder="${T('Ask or tell it what to do...', 'اسأل أو قوله يعمل إيه...')}"></textarea><button class="btn on" id="cpSend">${T('Send', 'ابعت')}</button></div>
@@ -210,6 +214,7 @@ export function renderCopilot(app) {
     <div id="cpChgBox" hidden><div class="note">${T('Change connection', 'تغيير الاتصال')}</div>${adv}</div></div>`;
   const log = el.querySelector('#cpLog'), stat = el.querySelector('#cpStat'); log.scrollTop = log.scrollHeight;
   const add = (cls, html) => { app.cpLog.push(`<div class="cpm ${cls}">${html}</div>`); if (app.cpLog.length > 60) app.cpLog.shift(); log.insertAdjacentHTML('beforeend', app.cpLog[app.cpLog.length - 1]); log.scrollTop = log.scrollHeight; };
+  const rm = el.querySelector('#cpRm'); if (rm) rm.onclick = e => { e.preventDefault(); const was = keyWhere(conn.prov), k = getKey(conn.prov); if (!k) return; if (was !== 'device' && !confirm(T('Store this key in localStorage on this device? Any script on this same site can read it.', 'تخزّن المفتاح في localStorage على الجهاز؟ أي سكريبت على نفس الموقع يقدر يقراه.'))) return; setKey(conn.prov, k, was !== 'device'); renderCopilot(app); };
   el.querySelector('#cpChg').onclick = e => { e.preventDefault(); const b = el.querySelector('#cpChgBox'); b.hidden = !b.hidden; };
   el.querySelector('#cpManual').onclick = () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim() || PROVIDERS[p].model; st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; } else { app.cpMock = false; if (!getKey(p)) { stat.textContent = T('No saved key for that provider. Use "Paste a different key".', 'مفيش مفتاح متخزن للمزوّد ده.'); return; } setConn({ prov: p, model: m }); } app.cpNote = ''; renderCopilot(app); };
   el.querySelector('#cpProv').onchange = e => { el.querySelector('#cpModel').value = PROVIDERS[e.target.value].model; };
