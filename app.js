@@ -394,7 +394,7 @@ class App {
   renderChip() {
     const el = $('#chip'); if (!el) return; const k = this.conf; if (!k) { el.innerHTML = '<span class="muted">ICT confluence: waiting for data or ICT layers off</span>'; return; }
     el.className = k.label === 'NO EDGE' ? 'flat' : k.dir === 'bull' ? 'long' : 'short';
-    el.innerHTML = `<b>${k.label}</b> <i>${k.score}</i> <span>${esc(k.why)}</span>`;
+    el.innerHTML = `<b>${isAr() && k.label === 'NO EDGE' ? 'مفيش أفضلية' : k.label}</b> <i>${k.score}</i> <span>${esc(k.why)}</span>`;
   }
   async loadVP(force) {
     if (!this.state.ind.vp || !this.src || this.replay) { this.vp = null; return; } const mode = this.state.vpMode || 'day', key = this.state.symbol + '|' + mode; const now = Date.now();
@@ -570,7 +570,7 @@ class App {
   checkZones(p) {
     if (!this.state.zoneAlerts || !this.ict || !this.state.ind.ict || this.replay) return; const z = this.state.ict;
     const items = []; if (z.fvg) this.ict.fvg.forEach(f => items.push(['FVG', f])); if (z.ob) this.ict.ob.forEach(o => items.push([(o.dir === 'bull' ? 'Bullish' : 'Bearish') + ' order block', o]));
-    for (const [name, f] of items) { const key = f.id + (name[0]); const inside = p >= f.lo && p <= f.hi; const was = this.zoneIn[key]; if (was === false && inside) this.toast(`Price entered ${f.dir === 'bull' && name === 'FVG' ? 'bullish ' : f.dir === 'bear' && name === 'FVG' ? 'bearish ' : ''}${name} (${fmt(f.lo, decimals(p))} to ${fmt(f.hi, decimals(p))})`); this.zoneIn[key] = inside; }
+    for (const [name, f] of items) { const key = f.id + (name[0]); const inside = p >= f.lo && p <= f.hi; const was = this.zoneIn[key]; if (was === false && inside) this.toast(isAr() ? `السعر دخل ${f.dir === 'bull' && name === 'FVG' ? 'FVG صاعد' : f.dir === 'bear' && name === 'FVG' ? 'FVG هابط' : name} (${fmt(f.lo, decimals(p))} إلى ${fmt(f.hi, decimals(p))})` : `Price entered ${f.dir === 'bull' && name === 'FVG' ? 'bullish ' : f.dir === 'bear' && name === 'FVG' ? 'bearish ' : ''}${name} (${fmt(f.lo, decimals(p))} to ${fmt(f.hi, decimals(p))})`); this.zoneIn[key] = inside; }
   }
   // ---------- alerts ----------
   addAlert(level, mode) {
@@ -844,7 +844,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v70'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v71'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});
