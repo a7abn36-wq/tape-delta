@@ -5,7 +5,7 @@ import { isAr } from './i18n.js';
 import { adxSeries } from './regime.js';
 import { wilderATR } from './ict.js';
 
-export const OVD = { fanScale: 0.5, turn: 0.02, helio: false, N: 3, stats: true, bodies: { Moon: true, Sun: true, Mercury: true, Venus: true, Mars: true, Jupiter: false, Saturn: false }, asp: { 0: true, 180: true, 90: false, 120: false }, units: {} };
+export const OVD = { fanScale: 0.5, zz: 4, turn: 0.02, helio: false, N: 3, stats: true, bodies: { Moon: true, Sun: true, Mercury: true, Venus: true, Mars: true, Jupiter: false, Saturn: false }, asp: { 0: true, 180: true, 90: false, 120: false }, units: {} };
 const BODIES = ['Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
 const SYM = { Moon: '☽', Sun: '☉', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄' };
 const COL = { Moon: '#e8eef8', Sun: '#ffd34a', Mercury: '#4fc3f7', Venus: '#ff7eb6', Mars: '#ff6b6b', Jupiter: '#39ff9c', Saturn: '#b48cff' };
@@ -43,16 +43,16 @@ function regimeSeries(c) {
 }
 
 // ---------- gann: confirmed pivots, zigzag anchor (needs 5 bars after the pivot, so never uses the future) ----------
-function zigzag(c, atr) {
+function zigzag(c, atr, mult) {
   const n = c.length, L = 5, pv = []; if (n < 40) return [];
   for (let i = Math.max(L, n - 700); i < n - L; i++) { let hi = true, lo = true; for (let k = 1; k <= L; k++) { if (c[i].h <= c[i - k].h || c[i].h < c[i + k].h) hi = false; if (c[i].l >= c[i - k].l || c[i].l > c[i + k].l) lo = false; if (!hi && !lo) break; } if (hi) pv.push({ i, p: c[i].h, type: 'H' }); else if (lo) pv.push({ i, p: c[i].l, type: 'L' }); }
-  const z = []; for (const q of pv) { const l = z[z.length - 1]; if (l && l.type === q.type) { if ((q.type === 'H' && q.p > l.p) || (q.type === 'L' && q.p < l.p)) z[z.length - 1] = q; } else if (!l || Math.abs(q.p - l.p) >= 2 * (atr[q.i] || 0)) z.push(q); }
+  const z = []; for (const q of pv) { const l = z[z.length - 1]; if (l && l.type === q.type) { if ((q.type === 'H' && q.p > l.p) || (q.type === 'L' && q.p < l.p)) z[z.length - 1] = q; } else if (!l || Math.abs(q.p - l.p) >= mult * (atr[q.i] || 0)) z.push(q); }
   return z;
 }
 const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0 };
-function gannAnchor(c, ch, back) {
-  const lc = c[c.length - 1], key = c.length + ':' + lc.t + ':' + back; if (ch._gk === key) return ch._ga;
-  const atr = wilderATR(c), z = zigzag(c, atr); let r = null;
+function gannAnchor(c, ch, back, mult) {
+  const lc = c[c.length - 1], key = c.length + ':' + lc.t + ':' + back + ':' + mult; if (ch._gk === key) return ch._ga;
+  const atr = wilderATR(c), z = zigzag(c, atr, mult); let r = null;
   if (z.length >= 2 + back) { const a = z[z.length - 1 - back], o = z[z.length - 2 - back], rg = []; for (let k = Math.max(0, a.i - 100); k <= a.i; k++) rg.push(c[k].h - c[k].l); r = { a, o, rng: med(rg), d: a.type === 'L' ? 1 : -1 }; }
   ch._gk = key; ch._ga = r; return r;
 }
@@ -92,28 +92,28 @@ export function drawOV(ch, g, c, th, i0, i1) {
     if (ind.ovVol) { const y1 = ind.ovRegime ? mh - 10 : mh - 10; for (let i = lo; i <= hi; i++) { const p = R.pct[i]; if (p < 0) continue; g.fillStyle = `hsl(${Math.round(210 - p * 200)},75%,${40 + p * 12}%)`; g.fillRect(X(i) - bw / 2, y1, bw + .6, 6); } const p = R.pct[c.length - 1]; tags.push([ar ? 'شريط التذبذب: ' + (p < 0 ? 'داتا قليلة' : Math.round(p * 100) + '% من آخر 100 شمعة (ATR)') + ' · مشتق' : 'VOLATILITY strip: ' + (p < 0 ? 'not enough data' : 'ATR at ' + Math.round(p * 100) + 'th pct of last 100 bars') + ' · DERIVED', '#4fc3f7']); }
   }
   // gann
-  const needG = ind.gFan || ind.gSq || ind.gSo9 || ind.gWheel; const A = needG ? gannAnchor(c, ch, ov.anc || 0) : null;
+  const needG = ind.gFan || ind.gSq || ind.gSo9 || ind.gWheel; const A = needG ? gannAnchor(c, ch, ov.anc || 0, ov.zz || 4) : null;
   if (needG && !A) tags.push([ar ? 'Gann: مفيش سوينج مؤكد لسه' : 'Gann: no confirmed swing yet', '#c8d0dc']);
   if (A) {
-    const a = A.a, o = A.o, d = A.d, unit = ov.fanScale * A.rng, xa = X(a.i), R = Math.abs(a.p - o.p), last = c.length - 1;
+    const a = A.a, o = A.o, d = A.d, unit = ov.fanScale === 0 ? Math.abs(a.p - o.p) / Math.max(1, a.i - o.i) : ov.fanScale * A.rng, xa = X(a.i), R = Math.abs(a.p - o.p), last = c.length - 1;
     const ln = (x1, p1, x2, p2, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); g.moveTo(x1, Y(p1)); g.lineTo(x2, Y(p2)); g.stroke(); g.setLineDash([]); };
     const dot = (x, p, col) => { g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.arc(x, Y(p), 4, 0, 7); g.fill(); g.stroke(); };
     if (ind.gFan && unit > 0) { const xr = ch.plotW + 20, nb = (xr - xa) / bw; const rt = [[4, '4x1'], [3, '3x1'], [2, '2x1'], [1, '1x1'], [1 / 2, '1x2'], [1 / 3, '1x3'], [1 / 4, '1x4']];
       for (const [r, nm] of rt) { const col = r === 1 ? '#ffd34a' : r > 1 ? '#4fc3f7' : '#ff9f43'; ln(xa, a.p, xr, a.p + d * r * unit * nb, col, r === 1 ? 1.8 : 1, r === 1 ? [] : [5, 3]); const py = a.p + d * r * unit * Math.max(0, (Math.min(ch.plotW - 4, xr) - xa) / bw); g.fillStyle = col; g.font = '9px system-ui'; g.textAlign = 'right'; const yy = Y(py); if (yy > 12 && yy < mh - 4) g.fillText(nm, ch.plotW - 3, yy - 2); }
       dot(xa, a.p, '#ffd34a'); tags.push([ar ? `مروحة Gann من ${d > 0 ? 'قاع' : 'قمة'} ${fmt(a.p)} · 1x1 = ${fmt(unit)} لكل شمعة (اختيار حر) · مش مثبت` : `Gann FAN from swing ${d > 0 ? 'low' : 'high'} ${fmt(a.p)} · 1x1 = ${fmt(unit)}/bar (free choice) · NOT PROVEN`, '#ffd34a']); }
-    if (ind.gSq && unit > 0) { const T = R / unit, x2 = X(a.i + T), yb = a.p + d * R; g.fillStyle = 'rgba(255,211,74,.05)'; g.fillRect(Math.min(xa, x2), Math.min(Y(a.p), Y(yb)), Math.abs(x2 - xa), Math.abs(Y(yb) - Y(a.p)));
-      for (const f of [0, 1]) ln(xa, a.p + d * R * f, x2, a.p + d * R * f, '#ffd34a', 1, [2, 3]);
-      for (const f of [.25, .5, .75]) { ln(xa, a.p + d * R * f, x2, a.p + d * R * f, 'rgba(255,211,74,.55)', 1, [1, 4]); g.fillStyle = '#ffd34a'; g.font = '9px system-ui'; g.textAlign = 'left'; g.fillText(Math.round(f * 100) + '%', Math.max(2, xa) + 2, Y(a.p + d * R * f) - 2); }
-      for (const f of [.25, .5, .75, 1, 1.5, 2]) { const x = X(a.i + T * f); ln(x, a.p, x, yb, f === 1 ? '#ffd34a' : 'rgba(255,211,74,.5)', f === 1 ? 1.4 : 1, f === 1 ? [] : [1, 4]); g.fillStyle = '#ffd34a'; g.font = '9px system-ui'; g.textAlign = 'center'; if (x > 6 && x < ch.plotW - 6) g.fillText(Math.round(f * 100) + '%', x, Y(yb) + (d > 0 ? -4 : 10)); }
-      tags.push([ar ? `مربع زمن/سعر: مدى السوينج ${fmt(R)} = ${Math.round(T)} شمعة بمقياس 1x1 · الخط 100% = وقت متساوي · مش مثبت` : `TIME/PRICE square: swing ${fmt(R)} = ${Math.round(T)} bars at the 1x1 scale · 100% line = time equals price · NOT PROVEN`, '#ffd34a']); }
+    if (ind.gSq) { const L = Math.max(1, a.i - o.i), xo = X(o.i), xe = X(a.i), yt = Y(a.p), yb = Y(o.p), top = Math.min(yt, yb);
+      g.fillStyle = 'rgba(255,211,74,.06)'; g.fillRect(xo, top, xe - xo, Math.abs(yt - yb));
+      for (let f = 0; f <= 8; f++) { const p = o.p + (a.p - o.p) * f / 8, key = f % 4 === 0, y = Y(p); ln(xo, p, ch.plotW, p, key ? '#ffd34a' : 'rgba(255,211,74,.55)', key ? 1.4 : 1, key ? [] : [3, 3]); g.fillStyle = '#ffd34a'; g.font = (key ? 'bold ' : '') + '9px system-ui'; g.textAlign = 'right'; if (y > 12 && y < mh - 4) g.fillText(f + '/8 ' + fmt(p), ch.plotW - 3, y - 2); }
+      for (let f = 1; f <= 16; f++) { const x = X(o.i + L * f / 8); if (x < 0 || x > ch.plotW) continue; const inb = f <= 8; ln(x, o.p, x, a.p, inb ? 'rgba(255,211,74,.55)' : 'rgba(255,211,74,.3)', 1, inb ? [1, 4] : [1, 6]); g.fillStyle = '#ffd34a'; g.font = '8px system-ui'; g.textAlign = 'center'; if (L * bw / 8 >= 20 || f % 4 === 0) g.fillText(inb ? f + '/8' : '+' + (f - 8) + '/8', x, (yb > yt ? yb : yt) + 10); }
+      tags.push([ar ? `صندوق Gann: من ${fmt(o.p)} لـ ${fmt(a.p)} على ${L} شمعة، مستويات 1/8 لـ 8/8 للسعر والزمن (والزمن بيتمد قدام بنفس الطول) · مش مثبت` : `GANN BOX: swing ${fmt(o.p)} → ${fmt(a.p)} over ${L} bars, price and time split 1/8 to 8/8 (time lines continue one more swing length forward) · NOT PROVEN`, '#ffd34a']); }
     if (ind.gSo9 && a.p > 0) { const s = Math.sqrt(a.p); let cnt = 0; for (let k = -8; k <= 8; k++) { if (!k) continue; const q = s + k * 0.25; if (q <= 0) continue; const p = q * q, y = Y(p); const card = Math.abs(k) % 2 === 0; if (y < -2 || y > mh + 2) continue; cnt++; ln(Math.max(0, xa), p, ch.plotW, p, card ? 'rgba(176,97,255,.85)' : 'rgba(176,97,255,.4)', card ? 1.2 : 1, card ? [] : [2, 4]); g.fillStyle = '#c792ea'; g.font = '9px system-ui'; g.textAlign = 'left'; g.fillText('SQ9 ' + (k > 0 ? '+' : '-') + Math.abs(k) * 45 + '° ' + fmt(p), 4, y - 2); }
       dot(xa, a.p, '#c792ea'); tags.push([ar ? `Square of 9 حوالين ${fmt(a.p)}: مستويات كل 45° (الحساب نفسه حقيقي، تأثيره على السعر مش مثبت)` : `SQUARE OF 9 around ${fmt(a.p)}: levels every 45° (the maths is exact, price respecting it is NOT PROVEN)`, '#c792ea']); }
-    if (ind.gWheel && a.p > 0) { const cx = ch.plotW - 52, cy = mh - 70, r = 36, ang = p => rev(Math.sqrt(p) * 180), aa = ang(a.p), na = ang(c[last].c), pt = (an, rr) => [cx + rr * Math.sin(an * Math.PI / 180), cy - rr * Math.cos(an * Math.PI / 180)];
-      g.fillStyle = 'rgba(8,12,20,.78)'; g.beginPath(); g.arc(cx, cy, r + 12, 0, 7); g.fill(); g.strokeStyle = 'rgba(200,210,230,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, r * .55, 0, 7); g.stroke();
-      for (let k = 0; k < 8; k++) { const [x1, y1] = pt(k * 45, r * .55), [x2, y2] = pt(k * 45, r); g.strokeStyle = k % 2 ? 'rgba(200,210,230,.3)' : 'rgba(200,210,230,.7)'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); const [lx, ly] = pt(k * 45, r + 7); g.fillStyle = '#9aa7bd'; g.font = '8px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (k % 2 === 0) g.fillText(k * 45, lx, ly); }
-      for (const [an, col, rr] of [[aa, '#ffd34a', r], [na, '#ffffff', r * .8]]) { const [x, y] = pt(an, rr); g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } g.textBaseline = 'alphabetic';
-      g.fillStyle = '#e6edf7'; g.font = '9px system-ui'; g.textAlign = 'center'; g.fillText(ar ? 'عجلة السعر' : 'PRICE WHEEL', cx, cy - r - 15);
-      tags.push([ar ? `عجلة: أصفر = زاوية سعر السوينج ${Math.round(aa)}° · أبيض = السعر الحالي ${Math.round(na)}° (الزاوية = √السعر×180 باقي 360) · وصف بس` : `WHEEL: yellow = swing price angle ${Math.round(aa)}° · white = now ${Math.round(na)}° (angle = √price×180 mod 360) · descriptive only`, '#e6edf7']); }
+    if (ind.gWheel && a.p > 0) { const cx = ch.plotW - 84, cy = mh - 84, r = 32, sa = Math.sqrt(a.p), pt = (an, rr) => [cx + rr * Math.sin(an * Math.PI / 180), cy - rr * Math.cos(an * Math.PI / 180)], lvl = k => { const q = sa + k * 0.25; return q > 0 ? q * q : NaN; }, now = c[last].c, dl = (Math.sqrt(now) - sa) * 180;
+      g.fillStyle = 'rgba(8,12,20,.82)'; g.beginPath(); g.arc(cx, cy, r + 34, 0, 7); g.fill(); g.strokeStyle = 'rgba(200,210,230,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+      for (let k = 0; k < 8; k++) { const an = k * 45, [x1, y1] = pt(an, 6), [x2, y2] = pt(an, r); g.strokeStyle = k % 2 === 0 ? 'rgba(176,97,255,.9)' : 'rgba(176,97,255,.45)'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); const [lx, ly] = pt(an, r + 15), P = lvl(k === 0 ? 8 : k); g.fillStyle = k % 2 === 0 ? '#e6edf7' : '#9aa7bd'; g.font = '8px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((k === 0 ? 360 : an) + '°', lx, ly - 4); g.fillText(isNaN(P) ? '' : String(Math.round(P)), lx, ly + 5); }
+      const na = mod(dl, 360), [nx, ny] = pt(na, r * .75); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(nx, ny); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(nx, ny, 3, 0, 7); g.fill(); g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill(); g.textBaseline = 'alphabetic';
+      const upL = Math.ceil(dl / 45 - 1e-9), dnL = Math.floor(dl / 45 + 1e-9);
+      tags.push([ar ? `عجلة Gann (بوصلة Square of 9) مرساها السوينج ${fmt(a.p)} (المركز الأصفر): كل ذراع = سعر المستوى عند 45°/90°.../360° فوق المرساة. النقطة البيضاء = السعر الحالي عند ${dl >= 0 ? '+' : ''}${Math.round(dl)}° من المرساة، بين مستوى ${fmt(lvl(dnL))} و${fmt(lvl(upL))}. نفس مستويات خطوط SQ9 بشكل تاني، مفيش إشارة · مش مثبت` : `GANN WHEEL (Square of 9 compass) anchored at swing ${fmt(a.p)} (yellow centre): each spoke = the price level 45°/90°.../360° above the anchor. White dot = current price at ${dl >= 0 ? '+' : ''}${Math.round(dl)}° from the anchor, between levels ${fmt(lvl(dnL))} and ${fmt(lvl(upL))}. Same levels as the SQ9 lines in a compass view, no signal · NOT PROVEN`, '#e6edf7']); }
   }
   // astro lines + crossings + touch test
   if (ind.astro) {
