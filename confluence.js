@@ -40,7 +40,7 @@ export function confluence(c, ict, levels, scvd, tfMs) {
     else { inv = poi && poi.d === 'bear' ? poi.hi : (ict.lastH ? ict.lastH.p : null); tgt = ict.liq.filter(l => l.kind === 'SSL' && l.p < px).sort((a, b) => b.p - a.p)[0]?.p ?? null; if (inv != null && inv <= px) inv = null; }
   }
   const rr = inv != null && tgt != null && Math.abs(px - inv) > 0 ? Math.abs(tgt - px) / Math.abs(px - inv) : null;
-  const why = label === 'NO EDGE' ? `No edge: long ${res.bull.s}, short ${res.bear.s}. Not enough aligned factors.` : me.f.filter(f => f.pts > 0).map(f => f.text).join(' · ');
+  const why = label === 'NO EDGE' ? (typeof document !== 'undefined' && document.documentElement.lang === 'ar' ? `مفيش أفضلية: شراء ${res.bull.s}، بيع ${res.bear.s}. العوامل المتوافقة مش كفاية.` : `No edge: long ${res.bull.s}, short ${res.bear.s}. Not enough aligned factors.`) : me.f.filter(f => f.pts > 0).map(f => f.text).join(' · ');
   return { dir, label, score, oppScore, factors: me.f, opp: opp.f, why, inv, tgt, rr, px, dec, killzone: kz };
 }
 function fmtAge(bars, tfMs) { const m = bars * tfMs / 60000; return m >= 1440 ? Math.round(m / 1440) + 'd' : m >= 60 ? Math.round(m / 60) + 'h' : Math.round(m) + 'm'; }

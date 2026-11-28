@@ -61,28 +61,41 @@ export async function runTool(app, name, a) {
 }
 
 // ---------- model call (OpenAI-compatible chat completions, with tools) ----------
+const L = (en, ar) => isAr() ? ar : en;
 export class AIError extends Error { constructor(msg, kind) { super(msg); this.kind = kind; } }
 export class RateErr extends AIError { }
+export class GenErr extends AIError { }
+const FALLBACK = { groq: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'] };
+// recover a tool call from the provider's failed_generation text, e.g. <function=name{"a":1}></function>
+export function salvage(fg) {
+  const m = /<function=([A-Za-z_]\w*)[\s>=,(]*(\{[\s\S]*\})/.exec(fg || '') || /"name"\s*:\s*"([A-Za-z_]\w*)"[\s\S]*?"(?:arguments|parameters)"\s*:\s*(\{[\s\S]*?\})\s*[}\]]?/.exec(fg || ''); if (!m || !TOOLS.some(t => t.function.name === m[1])) return null;
+  let a = m[2]; for (let k = 0; k < 4; k++) { try { const o = JSON.parse(a); return { role: 'assistant', content: null, tool_calls: [{ id: 's' + Date.now(), type: 'function', function: { name: m[1], arguments: JSON.stringify(o) } }] }; } catch { a = a.replace(/[^}]*\}?[^}]*$/, s => s.slice(0, s.lastIndexOf('}') + 1)); if (!a) break; } }
+  return null;
+}
 function rateErr(ra, m) {
   const t = String(m), lim = /limit\s+(\d+)[^\d]+used\s+(\d+)[^\d]+requested\s+(\d+)/i.exec(t); let ms = ra ? Math.ceil(parseFloat(ra) * 1000) : 0; const w = /try again in\s+(?:(\d+)m)?\s*([\d.]+)\s*(ms|s)/i.exec(t); if (w) { const v = (w[1] ? +w[1] * 60 : 0) + parseFloat(w[2]) * (w[3] === 'ms' ? 0.001 : 1); ms = Math.max(ms, Math.ceil(v * 1000)); }
   const day = /per day|\bTPD\b|\bRPD\b|daily|quota/i.test(t) && !/per minute|\bTPM\b|\bRPM\b/i.test(t), toobig = lim && +lim[3] > +lim[1];
-  const e = new RateErr(toobig ? 'This request is bigger than the per-minute token limit of this model (' + lim[3] + ' > ' + lim[1] + '). Waiting will not help: use Advanced to pick a model with a higher limit, or change the key. ' + t.slice(0, 120) : day ? 'Daily quota used up (429). Change the key or wait until it resets. ' + t.slice(0, 140) : 'Per-minute limit (429), not used-up quota. Wait a few seconds and try again. ' + t.slice(0, 140), toobig || day ? 'quota' : 'rate'); e.retryMs = ms; e.minute = !day && !toobig; return e;
+  const e = new RateErr(toobig ? L('This request is bigger than the per-minute token limit of this model (' + lim[3] + ' > ' + lim[1] + '). Waiting will not help: use Advanced to pick a model with a higher limit, or change the key.', 'الطلب أكبر من حد الدقيقة للموديل ده (' + lim[3] + ' من ' + lim[1] + '). الانتظار مش هيفيد. اختار موديل أعلى من "متقدم" أو غيّر المفتاح.') : day ? L('Daily quota used up. Change the key or wait until it resets.', 'الكوتا اليومية خلصت. غيّر المفتاح أو استنى لحد ما تتجدد.') : L('Per-minute limit, not used-up quota. Wait a few seconds and try again.', 'ده حد الدقيقة مش إن الكوتا خلصت. استنى كام ثانية وجرّب تاني.'), toobig || day ? 'quota' : 'rate'); e.retryMs = ms; e.minute = !day && !toobig; return e;
 }
 async function callModel(prov, key, model, messages, base, onWait) {
-  for (let k = 0; ; k++) { try { return await callModelOnce(prov, key, model, messages, base); } catch (e) { if (!(e instanceof RateErr) || !e.minute || k >= 3) throw e; const ms = Math.min(25000, Math.max(1500, e.retryMs + 500)); if (onWait) onWait(Math.ceil(ms / 1000), k + 1); await new Promise(r => setTimeout(r, ms)); } }
+  let gen = 0, msgs = messages, mdl = model;
+  for (let k = 0; ; k++) { try { return await callModelOnce(prov, key, mdl, msgs, base); } catch (e) {
+    if (e instanceof GenErr && gen < 2) { const s = salvage(e.fg); if (s) return s; gen++; if (gen === 1) msgs = [...messages, { role: 'system', content: 'Your last tool call was malformed. Call the tool again with strictly valid JSON arguments, or answer in plain text.' }]; else { const alt = (FALLBACK[prov] || []).find(x => x !== model); if (alt) mdl = alt; } if (onWait) onWait(0, gen, 'gen'); continue; }
+    if (!(e instanceof RateErr) || !e.minute || k >= 6) throw e; const ms = Math.min(25000, Math.max(1500, e.retryMs + 500)); if (onWait) onWait(Math.ceil(ms / 1000), k + 1); await new Promise(r => setTimeout(r, ms)); } }
 }
 async function callModelOnce(prov, key, model, messages, base) {
   if (prov === 'mock') return mockModel(messages);
   const url = (base || PROVIDERS[prov].base).replace(/\/+$/, '') + '/chat/completions', ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   let r; try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', temperature: 0.2, max_tokens: 900 }) }); }
-  catch (e) { throw new AIError(e.name === 'AbortError' ? 'Timed out after 60 s.' : 'Could not reach the provider (offline, blocked, or the provider does not allow browser calls).', 'net'); } finally { clearTimeout(to); }
-  if (!r.ok) { let m = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || JSON.stringify(j); if (Array.isArray(j) && j[0] && j[0].error) m = j[0].error.message; } catch { } m = String(m).slice(0, 220).split(key).join('***');
-    if (r.status === 401 || r.status === 403) throw new AIError('Key rejected (' + r.status + '). Check the key and that it is for this provider. ' + m, 'auth');
-    if (r.status === 404) throw new AIError('Model or endpoint not found (404). Check the model name. ' + m, 'model');
-    if (r.status === 402) throw new AIError('Out of credit or quota (402). Change the key or add credit with the provider. ' + m, 'quota');
+  catch (e) { throw new AIError(e.name === 'AbortError' ? L('Timed out after 60 s.', 'الرد اتأخر أكتر من 60 ثانية.') : L('Could not reach the provider (offline, blocked, or the provider does not allow browser calls).', 'مقدرتش أوصل للمزوّد. اتأكد من النت، أو المزوّد ده مش بيسمح بالطلبات من المتصفح.'), 'net'); } finally { clearTimeout(to); }
+  if (!r.ok) { let m = '', fg = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || JSON.stringify(j); fg = (j.error && j.error.failed_generation) || ''; if (Array.isArray(j) && j[0] && j[0].error) m = j[0].error.message; } catch { } m = String(m).slice(0, 220).split(key).join('***');
+    if (r.status === 400 && (fg || /pars|failed to (call|generate)|tool call|failed_generation/i.test(m))) { const e = new GenErr(L('The model produced a malformed tool call (formatting glitch, not your key). Try again.', 'الموديل غلط في صيغة الأداة (مشكلة في الموديل مش في المفتاح). جرّب تاني.'), 'gen'); e.fg = String(fg); throw e; }
+    if (r.status === 401 || r.status === 403) throw new AIError(L('Key rejected (' + r.status + '). Check the key and that it is for this provider.', 'المفتاح مرفوض (' + r.status + '). اتأكد إنه صح وإنه للمزوّد ده.'), 'auth');
+    if (r.status === 404) throw new AIError(L('Model not found (404). Pick another model under Advanced. ', 'الموديل مش موجود (404). اختار موديل تاني من "متقدم". ') + String(m).slice(0, 100), 'model');
+    if (r.status === 402) throw new AIError(L('Out of credit or quota (402). Change the key or add credit.', 'الرصيد أو الكوتا خلصت (402). غيّر المفتاح أو اشحن رصيد.'), 'quota');
     if (r.status === 429) { const e = rateErr(r.headers.get('retry-after'), m); throw e; }
-    throw new AIError('Provider error ' + r.status + '. ' + m, 'http'); }
-  const j = await r.json(); const msg = j.choices && j.choices[0] && j.choices[0].message; if (!msg) throw new AIError('Empty answer from the provider.', 'empty'); return msg;
+    throw new AIError(L('Provider error ' + r.status + '. ', 'خطأ من المزوّد ' + r.status + '. ') + String(m).slice(0, 160), 'http'); }
+  const j = await r.json(); const msg = j.choices && j.choices[0] && j.choices[0].message; if (!msg) throw new AIError(L('Empty answer from the provider.', 'المزوّد رجّع رد فاضي.'), 'empty'); return msg;
 }
 // offline stand-in with the same response shape, only to test the loop and the UI
 function mockModel(messages) {
@@ -95,7 +108,7 @@ function mockModel(messages) {
   return call('get_chart_state', {});
 }
 
-const SYS = async () => (await skill('rules')) + '\n\nSkills you can load with read_skill: ' + Object.entries(SKILLS).map(([k, v]) => k + ' (' + v + ')').join('; ') + '.\nYou are embedded in the Black Wolf Terminal (TAPE DELTA) web app and see the chart through tools.';
+const SYS = async () => (await skill('rules')) + '\n\nLANGUAGE: ' + (isAr() ? 'The platform is set to Arabic. Reply ONLY in simple Egyptian Arabic (keep numbers, tickers and tool/layer names as they are). Never answer in English.' : 'The platform is set to English. Reply ONLY in English.') + '\n\nSkills you can load with read_skill: ' + Object.entries(SKILLS).map(([k, v]) => k + ' (' + v + ')').join('; ') + '.\nYou are embedded in the Black Wolf Terminal (TAPE DELTA) web app and see the chart through tools.';
 export function snapshot(app) { const c = app.visibleCandles(), lc = c[c.length - 1], s = app.state; return lc ? `[chart now: ${s.symbol} ${s.tf}${app.replay ? ' REPLAY' : ''}, last close ${r4(lc.c)} at ${new Date(lc.t).toISOString().slice(0, 16)}Z, layers on: ${LAYERS.filter(k => s.ind[k]).join(',') || 'none'}]` : ''; }
 
 // one user turn: loop model <-> tools (max 6 rounds). onEvent({type:'tool'|'text'|'error', ...})
@@ -106,7 +119,7 @@ function trimHist(h) {
 export async function turn(app, hist, text, cfg, onEvent) {
   const sys = await SYS(); hist.push({ role: 'user', content: text + '\n' + snapshot(app) });
   for (let i = 0; i < 6; i++) {
-    const m = await callModel(cfg.prov, cfg.key, cfg.model, [{ role: 'system', content: sys }, ...trimHist(hist)], cfg.base, n => onEvent({ type: 'wait', s: n }));
+    const m = await callModel(cfg.prov, cfg.key, cfg.model, [{ role: 'system', content: sys }, ...trimHist(hist)], cfg.base, (n, i, kind) => onEvent({ type: 'wait', s: n, kind }));
     hist.push({ role: 'assistant', content: m.content || '', ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}) });
     if (m.tool_calls && m.tool_calls.length) { for (const tc of m.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch { } let res; try { res = await runTool(app, tc.function.name, a); } catch (e) { res = { error: String(e.message || e) }; } onEvent({ type: 'tool', name: tc.function.name, args: a, res }); hist.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(res).slice(0, 2500) }); } continue; }
     onEvent({ type: 'text', text: m.content || '' }); return;
@@ -131,7 +144,7 @@ export function candidates(key) {
   if (/^sk-/.test(key)) return ['openai', 'deepseek'];
   return ['mistral', 'cerebras', 'groq', 'openrouter', 'gemini', 'openai', 'deepseek'];
 }
-const BLOCKED = { anthropic: 'Anthropic keys (sk-ant-) are not supported yet.', xai: 'xAI keys (xai-) are not supported yet.', nvidia: 'NVIDIA keys do not work from a browser (no CORS).' };
+const BLOCKED = { anthropic: () => L('Anthropic keys (sk-ant-) are not supported yet.', 'مفاتيح Anthropic (sk-ant-) لسه مش مدعومة.'), xai: () => L('xAI keys (xai-) are not supported yet.', 'مفاتيح xAI (xai-) لسه مش مدعومة.'), nvidia: () => L('NVIDIA blocks browser requests (no CORS), so this key cannot work here. Try Gemini, Groq, Cerebras or OpenRouter.', 'NVIDIA بتمنع الطلبات من المتصفح، فالمفتاح ده مش هيشتغل هنا. جرّب Gemini أو Groq أو Cerebras أو OpenRouter.') };
 const NOTCHAT = /embed|whisper|tts|speech|audio|image|dall|moderation|guard|rerank|ocr|transcri|realtime|vision-preview|imagen|veo|aqa|learnlm|gemma-?\d?-?\d*b?-?it$/i;
 const PREF = { gemini: [/^gemini-2\.0-flash$/, /^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-2\.0-flash-001$/, /flash(?!.*(lite|thinking|image|preview|exp))/], groq: [/^llama-3\.3-70b-versatile$/, /^llama-3\.1-8b-instant$/, /^openai\/gpt-oss-20b$/, /^openai\/gpt-oss-120b$/, /llama.*70b/, /llama/], openrouter: [/llama-3\.3-70b.*:free/, /qwen.*:free/, /gemini.*:free/, /deepseek.*:free/, /:free$/], mistral: [/^mistral-small-latest$/, /^mistral-medium-latest$/, /^open-mistral-nemo$/, /mistral-small/, /mistral/], cerebras: [/^llama-3\.3-70b$/, /^gpt-oss-120b$/, /^llama3\.1-8b$/, /llama/], openai: [/^gpt-4o-mini$/, /^gpt-4\.1-mini$/, /^gpt-4o$/, /^gpt-/], deepseek: [/^deepseek-chat$/] };
 export function pickModel(prov, list) {
@@ -150,19 +163,20 @@ async function probe(prov, key) {
 }
 // returns {ok, prov, model, note} or {ok:false, msg}
 export async function detect(key) {
-  key = (key || '').trim(); if (!key) return { ok: false, msg: 'Paste a key first.' };
-  const cand = candidates(key); if (cand.length === 1 && BLOCKED[cand[0]]) return { ok: false, msg: BLOCKED[cand[0]] };
+  key = (key || '').trim(); if (!key) return { ok: false, msg: L('Paste a key first.', 'الصق المفتاح الأول.') };
+  const cand = candidates(key); if (cand.length === 1 && BLOCKED[cand[0]]) return { ok: false, msg: BLOCKED[cand[0]]() };
   const res = []; for (const p of cand) { const r = await probe(p, key); res.push(r);
-    if (r.ok) { if (!r.model) return { ok: false, msg: PROVIDERS[p].name + ' accepted the key but returned no usable chat model.' }; return { ok: true, prov: p, model: r.model }; }
-    if (r.status === 429) return { ok: true, prov: p, model: PROVIDERS[p].model, note: 'Rate limited right now (429). Using the default model, it may work in a minute.' }; }
+    if (r.ok) { if (!r.model) return { ok: false, msg: PROVIDERS[p].name + L(' accepted the key but returned no usable chat model.', ' قبل المفتاح بس مرجّعش موديل شات مناسب.') }; return { ok: true, prov: p, model: r.model }; }
+    if (r.status === 429) return { ok: true, prov: p, model: PROVIDERS[p].model, note: L('Rate limited right now (429). Using the default model, it may work in a minute.', 'المزوّد عامل حد استخدام دلوقتي (429). هستخدم الموديل الافتراضي، جرّب بعد دقيقة.') }; }
   const bad = res.filter(r => r.status === 401 || r.status === 403), net = res.filter(r => r.net), other = res.filter(r => !r.ok && !r.net && ![401, 403].includes(r.status));
-  if (cand.length === 1) { const r = res[0], n = PROVIDERS[cand[0]].name; if (r.net) return { ok: false, msg: 'Could not reach ' + n + ' from the browser (offline, or it blocks browser calls).' }; if (bad.length) return { ok: false, msg: n + ' rejected the key (' + r.status + '). Check that it is copied fully.' }; return { ok: false, msg: n + ' answered with error ' + r.status + '.' }; }
-  let m = 'No supported provider accepted this key. Tried: ' + res.map(r => PROVIDERS[r.prov].name + (r.net ? ' (unreachable)' : ' (' + (r.status || 'err') + ')')).join(', ') + '.';
-  if (net.length === res.length) m = 'Could not reach any provider from the browser. Check the connection.';
+  if (cand.length === 1) { const r = res[0], n = PROVIDERS[cand[0]].name; if (r.net) return { ok: false, msg: L('Could not reach ' + n + ' from the browser (offline, or it blocks browser calls).', 'مقدرتش أوصل لـ' + n + ' من المتصفح (النت واقع أو بيمنع الطلبات).') }; if (bad.length) return { ok: false, msg: L(n + ' rejected the key (' + r.status + '). Check that it is copied fully.', n + ' رفض المفتاح (' + r.status + '). اتأكد إنك نسخته كامل.') }; return { ok: false, msg: L(n + ' answered with error ' + r.status + '.', n + ' رجّع خطأ ' + r.status + '.') }; }
+  let m = L('No supported provider accepted this key. Tried: ', 'مفيش مزوّد مدعوم قبل المفتاح ده. اتجرّب: ') + res.map(r => PROVIDERS[r.prov].name + (r.net ? L(' (unreachable)', ' (مش واصل)') : ' (' + (r.status || 'err') + ')')).join(', ') + '.';
+  if (net.length === res.length) m = L('Could not reach any provider from the browser. Check the connection.', 'مقدرتش أوصل لأي مزوّد من المتصفح. اتأكد من النت.');
   return { ok: false, msg: m };
 }
 export function forgetAll() { for (const p of Object.keys(PROVIDERS)) setKey(p, ''); setConn(null); }
 
+const TL = { get_chart_state: ['reading chart state', 'بقرا حالة الشارت'], get_candles: ['reading candles', 'بقرا الشموع'], get_levels: ['reading levels', 'بقرا المستويات'], get_measured_stats: ['reading measured stats', 'بقرا القياسات'], run_backtest: ['running backtest', 'بشغّل الباكتست'], set_symbol: ['changing symbol', 'بغيّر العملة'], set_timeframe: ['changing timeframe', 'بغيّر الفريم'], set_layer: ['toggling layer', 'بفتح/بقفل طبقة'], draw_hline: ['drawing line', 'برسم خط'], draw_text: ['drawing label', 'برسم ليبل'], clear_ai_drawings: ['clearing my drawings', 'بمسح رسوماتي'], read_skill: ['loading skill', 'بحمّل مهارة'] };
 // ---------- UI ----------
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtMsg = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -175,11 +189,11 @@ export function renderCopilot(app) {
     <div class="cprow"><select id="cpProv">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}" ${conn && k === conn.prov ? 'selected' : ''}>${v.name}</option>`).join('')}</select><input id="cpModel" placeholder="model" value="${esc(conn ? conn.model : '')}" autocapitalize="off" spellcheck="false"></div>
     <div class="cprow"><input id="cpBase" placeholder="custom base URL https://.../v1 (Custom only)" value="${esc(st.base || '')}" autocapitalize="off" spellcheck="false"></div>
     <div class="cprow"><button class="btn" id="cpManual">${T('Use this provider and model', 'استخدم المزوّد والموديل ده')}</button></div></details>`;
-  const head = `<div class="cphd"><span class="cpn">BLACK WOLF <b>AI</b></span><span class="cpsub">${T('sees your chart · NOT PROVEN · no predictions', 'بيشوف الشارت · مش مثبت · مفيش توقعات')}</span></div>`;
+  const head = `<div class="cphd"><span class="cpn">BLACK WOLF <b>A&#8203;I</b></span><span class="cpsub">${T('sees your chart · NOT PROVEN · no predictions', 'بيشوف الشارت · مش مثبت · مفيش توقعات')}</span></div>`;
   const note = `<div class="note" style="margin:2px 0">${T('Your key stays only in this browser and is sent only to its own provider. Nothing goes to our code or repo.', 'المفتاح بيفضل في المتصفح ده بس وبيتبعت للمزوّد بتاعه بس. مفيش حاجة بتروح للكود أو الريبو.')}</div>`;
   if (!conn) {
     el.innerHTML = `<div class="cp">${head}<div class="cpsetup"><div class="cpt">${T('Paste your API key', 'الصق مفتاح الـAPI')}</div><div class="cprow"><input id="cpKey" type="password" placeholder="AIza… gsk_… sk-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn on" id="cpGo">${T('Connect', 'اتصل')}</button></div><div id="cpMsg" class="cpmsg"></div>${note}<div class="note">${T('Works with Gemini, Groq, OpenRouter, Cerebras, Mistral, OpenAI, DeepSeek keys. Provider and model are picked for you.', 'شغال مع مفاتيح Gemini وGroq وOpenRouter وCerebras وMistral وOpenAI وDeepSeek. المزوّد والموديل بيتختاروا تلقائي.')}</div></div>${adv}</div>`;
-    const msg = el.querySelector('#cpMsg'), go = async () => { const inp = el.querySelector('#cpKey'), k = inp.value.trim(); if (!k) return; const btn = el.querySelector('#cpGo'); btn.disabled = true; msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); let r; try { r = await detect(k); } catch { r = { ok: false, msg: 'Unexpected error while checking the key.' }; }
+    const msg = el.querySelector('#cpMsg'), go = async () => { const inp = el.querySelector('#cpKey'), k = inp.value.trim(); if (!k) return; const btn = el.querySelector('#cpGo'); btn.disabled = true; msg.className = 'cpmsg'; msg.textContent = T('Checking the key…', 'بيتشيك على المفتاح…'); let r; try { r = await detect(k); } catch { r = { ok: false, msg: T('Unexpected error while checking the key.', 'حصل خطأ غير متوقع وأنا بتشيك على المفتاح.') }; }
       btn.disabled = false; if (!r.ok) { msg.className = 'cpmsg bad'; msg.textContent = r.msg; return; } inp.value = ''; setKey(r.prov, k); setConn({ prov: r.prov, model: r.model, v: 2 }); app.cpNote = r.note || ''; renderCopilot(app); };
     el.querySelector('#cpGo').onclick = go; el.querySelector('#cpKey').onkeydown = e => { if (e.key === 'Enter') go(); };
     el.querySelector('.cpadv').ontoggle = e => { st.advOpen = e.target.open; };
@@ -202,12 +216,12 @@ export function renderCopilot(app) {
   el.querySelector('#cpNew').onclick = () => { app.cpMock = false; if (conn.prov !== 'mock') setKey(conn.prov, ''); setConn(null); app.cpNote = ''; renderCopilot(app); };
   el.querySelector('#cpForget').onclick = () => { forgetAll(); app.cpMock = false; app.cpNote = ''; app.cpHist = []; app.cpLog = []; renderCopilot(app); };
   el.querySelector('#cpClear').onclick = () => { app.cpLog = []; app.cpHist = []; renderCopilot(app); };
-  const send = async txt => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = conn.prov === 'mock' ? 'x' : getKey(conn.prov); if (!key) { renderCopilot(app); return; } if (conn.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL under Advanced.', 'اكتب الـURL في متقدم.'); return; }
-    app.cpBusy = true; stat.textContent = T('thinking...', 'بيفكر...'); add('me', fmtMsg(txt)); el.querySelector('#cpIn').value = '';
-    try { await turn(app, app.cpHist, txt, { prov: conn.prov, key, model: conn.model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'wait') stat.textContent = T('per-minute limit, retrying in ' + ev.s + ' s…', 'حد الدقيقة، هعيد المحاولة بعد ' + ev.s + ' ث…'); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
+  const send = async (txt, shown) => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = conn.prov === 'mock' ? 'x' : getKey(conn.prov); if (!key) { renderCopilot(app); return; } if (conn.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL under Advanced.', 'اكتب الـURL في متقدم.'); return; }
+    app.cpBusy = true; stat.textContent = T('thinking...', 'بيفكر...'); add('me', fmtMsg(shown || txt)); el.querySelector('#cpIn').value = '';
+    try { await turn(app, app.cpHist, txt, { prov: conn.prov, key, model: conn.model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc((TL[ev.name] || [ev.name, ev.name])[isAr() ? 1 : 0]) + ' · ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'wait') stat.textContent = ev.kind === 'gen' ? T('model formatting glitch, retrying…', 'الموديل غلط في الصيغة، بعيد المحاولة…') : T('per-minute limit, retrying in ' + ev.s + ' s…', 'حد الدقيقة، هعيد المحاولة بعد ' + ev.s + ' ث…'); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
     catch (e) { const bad = ['auth', 'rate', 'quota'].includes(e.kind); add('err', esc(e.message || String(e)) + (bad ? '<br><button class="btn cperrbtn">' + T('Change key', 'غيّر المفتاح') + '</button>' : '')); if (bad) { const bt = log.querySelector('.cpm.err:last-child .cperrbtn'); if (bt) bt.onclick = () => el.querySelector('#cpNew').click(); } stat.textContent = e.kind === 'rate' ? T('rate limited', 'اتعدّى الحد') : ''; if (app.cpHist.length && app.cpHist[app.cpHist.length - 1].role === 'user') app.cpHist.pop(); }
     finally { app.cpBusy = false; } };
   el.querySelector('#cpSend').onclick = () => send(el.querySelector('#cpIn').value);
   el.querySelector('#cpIn').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e.target.value); } };
-  el.querySelectorAll('[data-q]').forEach(x => x.onclick = () => send(x.dataset.q));
+  el.querySelectorAll('[data-q]').forEach(x => x.onclick = () => send(x.dataset.q, x.textContent));
 }
