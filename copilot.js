@@ -70,7 +70,8 @@ async function callModel(prov, key, model, messages, base) {
   if (!r.ok) { let m = ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || JSON.stringify(j); if (Array.isArray(j) && j[0] && j[0].error) m = j[0].error.message; } catch { } m = String(m).slice(0, 220).split(key).join('***');
     if (r.status === 401 || r.status === 403) throw new AIError('Key rejected (' + r.status + '). Check the key and that it is for this provider. ' + m, 'auth');
     if (r.status === 404) throw new AIError('Model or endpoint not found (404). Check the model name. ' + m, 'model');
-    if (r.status === 429) { const ra = r.headers.get('retry-after'); throw new AIError('Rate limit or quota reached (429)' + (ra ? ', retry after ' + ra + ' s' : '') + '. Free tiers are limited. ' + m, 'rate'); }
+    if (r.status === 402) throw new AIError('Out of credit or quota (402). Change the key or add credit with the provider. ' + m, 'quota');
+    if (r.status === 429) { const ra = r.headers.get('retry-after'); throw new AIError('Rate limit or quota reached (429)' + (ra ? ', retry after ' + ra + ' s' : '') + '. If it keeps happening the free quota is used up: change the key. ' + m, 'rate'); }
     throw new AIError('Provider error ' + r.status + '. ' + m, 'http'); }
   const j = await r.json(); const msg = j.choices && j.choices[0] && j.choices[0].message; if (!msg) throw new AIError('Empty answer from the provider.', 'empty'); return msg;
 }
@@ -172,24 +173,24 @@ export function renderCopilot(app) {
     return;
   }
   const P = PROVIDERS[conn.prov] || PROVIDERS.custom;
-  el.innerHTML = `<div class="cp">${head}<div class="cpconn"><span>${T('Connected', 'متصل')}: <b>${esc(P.name.replace(/ \(.*/, ''))} / ${esc(conn.model)}</b></span><a href="#" id="cpChg">${T('change', 'غيّر')}</a></div>${app.cpNote ? `<div class="cpmsg">${esc(app.cpNote)}</div>` : ''}
+  el.innerHTML = `<div class="cp">${head}<div class="cpconn"><span>${T('Connected', 'متصل')}: <b>${esc(P.name.replace(/ \(.*/, ''))} / ${esc(conn.model)}</b></span><span class="cpbtns"><button class="btn" id="cpNew">${T('Change key', 'غيّر المفتاح')}</button><button class="btn" id="cpForget">${T('Disconnect', 'افصل')}</button></span></div><div class="cprow"><a href="#" id="cpChg" class="cpadvl">${T('advanced', 'متقدم')}</a></div>${app.cpNote ? `<div class="cpmsg">${esc(app.cpNote)}</div>` : ''}
     <div id="cpLog" class="cplog">${app.cpLog.length ? app.cpLog.join('') : `<div class="cpm sys">${T('I see this chart and can operate the platform: read candles and levels, switch symbol/timeframe, toggle layers, draw lines, run the backtest. I do not predict price. Gann, astro and SK are NOT PROVEN and I cite measured numbers.', 'بشوف الشارت ده وأقدر أشغّل المنصة: أقرا الشموع والمستويات، أغيّر العملة والفريم، أفتح وأقفل الطبقات، أرسم خطوط، وأشغّل الباكتست. مبتنبأش بالسعر. Gann والفلك وSK مش مثبتين وببني كلامي على أرقام اتقاست.')}</div>`}</div>
     <div class="cpq">${quick.map(([l, p]) => `<button class="btn" data-q="${esc(p)}">${l}</button>`).join('')}</div>
     <div class="cprow"><textarea id="cpIn" rows="2" placeholder="${T('Ask or tell it what to do...', 'اسأل أو قوله يعمل إيه...')}"></textarea><button class="btn on" id="cpSend">${T('Send', 'ابعت')}</button></div>
     <div class="cprow"><button class="btn" id="cpClear">${T('Clear chat', 'امسح الشات')}</button><span id="cpStat" class="muted"></span></div>
-    <div id="cpChgBox" hidden><div class="note">${T('Change connection', 'تغيير الاتصال')}</div>${adv}<div class="cprow"><button class="btn" id="cpNew">${T('Paste a different key', 'الصق مفتاح تاني')}</button><button class="btn" id="cpForget">${T('Forget my key', 'امسح مفتاحي')}</button></div></div></div>`;
+    <div id="cpChgBox" hidden><div class="note">${T('Change connection', 'تغيير الاتصال')}</div>${adv}</div></div>`;
   const log = el.querySelector('#cpLog'), stat = el.querySelector('#cpStat'); log.scrollTop = log.scrollHeight;
   const add = (cls, html) => { app.cpLog.push(`<div class="cpm ${cls}">${html}</div>`); if (app.cpLog.length > 60) app.cpLog.shift(); log.insertAdjacentHTML('beforeend', app.cpLog[app.cpLog.length - 1]); log.scrollTop = log.scrollHeight; };
   el.querySelector('#cpChg').onclick = e => { e.preventDefault(); const b = el.querySelector('#cpChgBox'); b.hidden = !b.hidden; };
   el.querySelector('#cpManual').onclick = () => { const p = el.querySelector('#cpProv').value, m = el.querySelector('#cpModel').value.trim() || PROVIDERS[p].model; st.base = el.querySelector('#cpBase').value.trim(); app.save(); if (p === 'mock') { app.cpMock = true; } else { app.cpMock = false; if (!getKey(p)) { stat.textContent = T('No saved key for that provider. Use "Paste a different key".', 'مفيش مفتاح متخزن للمزوّد ده.'); return; } setConn({ prov: p, model: m }); } app.cpNote = ''; renderCopilot(app); };
   el.querySelector('#cpProv').onchange = e => { el.querySelector('#cpModel').value = PROVIDERS[e.target.value].model; };
-  el.querySelector('#cpNew').onclick = () => { app.cpMock = false; setConn(null); renderCopilot(app); };
+  el.querySelector('#cpNew').onclick = () => { app.cpMock = false; if (conn.prov !== 'mock') setKey(conn.prov, ''); setConn(null); app.cpNote = ''; renderCopilot(app); };
   el.querySelector('#cpForget').onclick = () => { forgetAll(); app.cpMock = false; app.cpNote = ''; app.cpHist = []; app.cpLog = []; renderCopilot(app); };
   el.querySelector('#cpClear').onclick = () => { app.cpLog = []; app.cpHist = []; renderCopilot(app); };
   const send = async txt => { txt = (txt || '').trim(); if (!txt || app.cpBusy) return; const key = conn.prov === 'mock' ? 'x' : getKey(conn.prov); if (!key) { renderCopilot(app); return; } if (conn.prov === 'custom' && !st.base) { stat.textContent = T('Enter the base URL under Advanced.', 'اكتب الـURL في متقدم.'); return; }
     app.cpBusy = true; stat.textContent = T('thinking...', 'بيفكر...'); add('me', fmtMsg(txt)); el.querySelector('#cpIn').value = '';
     try { await turn(app, app.cpHist, txt, { prov: conn.prov, key, model: conn.model, base: st.base }, ev => { if (ev.type === 'tool') add('tool', '🔧 ' + esc(ev.name) + (Object.keys(ev.args).length ? ' ' + esc(JSON.stringify(ev.args)).slice(0, 120) : '') + (ev.res && ev.res.error ? ' → <span class="cperr">' + esc(ev.res.error) + '</span>' : '')); else if (ev.type === 'text') add('ai', '<span class="cpwho">BLACK WOLF AI</span><br>' + fmtMsg(ev.text)); }); stat.textContent = ''; }
-    catch (e) { add('err', esc(e.message || String(e))); stat.textContent = e.kind === 'rate' ? T('rate limited', 'اتعدّى الحد') : ''; if (app.cpHist.length && app.cpHist[app.cpHist.length - 1].role === 'user') app.cpHist.pop(); }
+    catch (e) { const bad = ['auth', 'rate', 'quota'].includes(e.kind); add('err', esc(e.message || String(e)) + (bad ? '<br><button class="btn cperrbtn">' + T('Change key', 'غيّر المفتاح') + '</button>' : '')); if (bad) { const bt = log.querySelector('.cpm.err:last-child .cperrbtn'); if (bt) bt.onclick = () => el.querySelector('#cpNew').click(); } stat.textContent = e.kind === 'rate' ? T('rate limited', 'اتعدّى الحد') : ''; if (app.cpHist.length && app.cpHist[app.cpHist.length - 1].role === 'user') app.cpHist.pop(); }
     finally { app.cpBusy = false; } };
   el.querySelector('#cpSend').onclick = () => send(el.querySelector('#cpIn').value);
   el.querySelector('#cpIn').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e.target.value); } };

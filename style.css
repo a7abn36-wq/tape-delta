@@ -141,3 +141,7 @@ body.bgimg #top,body.bgimg #tools{background:rgba(12,16,24,.86)}
 #pane-cp .cpmsg{font-size:11.5px;color:#9fe8ff;min-height:14px}#pane-cp .cpmsg.bad{color:#ff5470;text-shadow:0 0 5px #ff2d5555}
 #pane-cp .cpconn{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:#9fe8ff;padding:3px 0}#pane-cp .cpconn b{color:#39ff9c;text-shadow:0 0 5px #39ff9c66}#pane-cp .cpconn a{color:#7a8fa8;font-size:10.5px;text-decoration:underline}
 #pane-cp .cpadv{margin-top:4px;font-size:11px;color:#7a8fa8}#pane-cp .cpadv summary{cursor:pointer}#pane-cp .cpadv .cprow{margin-top:4px}
+#pane-cp .cpbtns{display:flex;gap:4px;flex-shrink:0}#pane-cp .cpbtns .btn{padding:4px 8px;font-size:11px}
+#pane-cp #cpForget{color:#ff5470;border-color:#ff2d5566;text-shadow:0 0 5px #ff2d5544}
+#pane-cp .cpadvl{color:#7a8fa8;font-size:10.5px;text-decoration:underline}
+#pane-cp .cperrbtn{margin-top:5px;color:#ff5470;border-color:#ff2d55}
