@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Black Wolf reset</title>
+<body style="background:#0b0f17;color:#cfe;font:16px system-ui;padding:24px;text-align:center"><p id="m">Clearing old app cache... / بيمسح كاش التطبيق القديم...</p>
+<script>
+(async()=>{let n=0,c=0;try{for(const r of await navigator.serviceWorker.getRegistrations()){await r.unregister();n++}}catch(e){}
+try{for(const k of await caches.keys()){await caches.delete(k);c++}}catch(e){}
+document.getElementById('m').textContent='Done (service workers '+n+', caches '+c+'). Settings and keys kept. Opening app... / تم. الإعدادات والمفاتيح محفوظة.';
+setTimeout(()=>location.replace('./index.html?r='+Date.now()),1200)})();
+</script></body>
