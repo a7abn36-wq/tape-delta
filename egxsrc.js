@@ -67,15 +67,15 @@ export function localCandles(name, tf) {
   return out;
 }
 const YI = { '15m': ['15m', '60d'], '1h': ['60m', '2y'] };
-async function kvMerge() { // collector snapshots from the Worker KV (REAL scanner data, ~15m delayed), merged in memory only
-  const base = getProxy(); if (!base || Store.kvAt && Date.now() - Store.kvAt < 120e3) return; Store.kvAt = Date.now();
-  const ds = []; for (let i = 0; i < 6; i++) ds.push(cairoParts(Date.now() - i * 864e5).day);
-  await Promise.all(ds.map(async d => { try { const r = await fetch(base + '/egx/day?d=' + d, { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
+async function kvMerge(name) { // collector snapshots from the Worker KV (REAL scanner data, ~15m delayed), merged in memory only
+  const base = getProxy(); const K = Store.kvAt || (Store.kvAt = {}); if (!base || name === 'EGX30' || K[name] && Date.now() - K[name] < 120e3) return; K[name] = Date.now();
+  const ds = []; for (let i = 0; i < 5; i++) ds.push(cairoParts(Date.now() - i * 864e5).day);
+  await Promise.all(ds.map(async d => { try { const r = await fetch(base + '/egx/day?d=' + d + '&n=' + encodeURIComponent(name), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
     if (j.snaps && j.snaps.length) { const seen = new Set((Store.days[d] || []).map(x => x[0])), add = []; for (const sn of j.snaps) { if (seen.has(sn.t)) continue; const o = {}; for (const k in sn.d) { const x = sn.d[k]; o[k] = [x[0], x[1], x[0], x[0], x[0]]; } add.push([sn.t, o]); } if (add.length) Store.days[d] = (Store.days[d] || []).concat(add).sort((a, b) => a[0] - b[0]); }
     if (j.eod && j.eod.d && !Store.eod[d]) Store.eod[d] = j.eod.d; } catch {} }));
 }
 export async function egxKlines(sym, tf, limit, endTime) {
-  const name = sym.replace(/^EGX:/, ''); await egxLoad(); let c = []; try { await kvMerge(); } catch {}
+  const name = sym.replace(/^EGX:/, ''); await egxLoad(); let c = []; try { await kvMerge(name); } catch {}
   if (name === 'EGX30') { // Yahoo ^CASE30 returns ONE daily candle only, so 4h/1d/1w are DERIVED by aggregating Yahoo 1h (about 2 years)
     if (!PROVIDERS.proxyDaily.available()) return [];
     try { const Y = { '1m': ['1m', '5d'], '5m': ['5m', '60d'], '15m': ['15m', '60d'], '30m': ['30m', '60d'], '1h': ['60m', '2y'] }, A = { '4h': 14400e3, '1d': 864e5, '1w': 7 * 864e5 };
