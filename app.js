@@ -21,6 +21,7 @@ import { explainHTML, match as learnMatch } from './learn.js';
 import { Bookmap } from './bookmap.js';
 import * as DR from './draw.js';
 import { tdGetKey, tdSetKey, tdRemembered, tdUsed, tdBudgetOk, tdUsable, tdTail, tdPollMs, tdMsg, tdClearCache, TD_SYMS, TD_CAP, TD_DAILY } from './tdsrc.js';
+import { deepRun, deepOn, deepSet, deepClear } from './deephist.js';
 import { renderCopilot } from './copilot.js';
 import { renderEV } from './evlayer.js';
 
@@ -71,6 +72,10 @@ class App {
     if (document.hidden) { next = 5000; } else if (!tdBudgetOk()) { this.tdFallback('budget'); return; } else { try { const k = await tdTail(sym, tf); if (gen !== this.gen) return; this.restOk = Date.now(); for (const b of k) this.onKline(b); this.tdErr = null; } catch (e) { if (gen !== this.gen) return; this.tdErr = tdMsg(e, ar); if (e.code === 429) next = 120e3; if (e.code === 'budget') { this.tdFallback('budget'); return; } if (e.code == 401 || e.code == 403) { this.toast(this.tdErr); return; } } }
     this.tdChip(); this._tdT = setTimeout(() => this.tdPoll(gen), next); }
   tdFallback(why) { clearTimeout(this._tdT); const ar = isAr(); this.toast(why === 'nokey' ? tdMsg({ code: 'nokey' }, ar) + (ar ? ' (شغال على بديل Binance)' : ' (on Binance proxy)') : tdMsg({ code: why }, ar), 9000); this.state.symbol = this.state.symbol === 'EURUSD_TD' ? 'EURUSD' : 'PAXGUSDT'; this.save(); const sy = $('#sym'); if (sy) sy.value = this.state.symbol; this.load(); }
+  deepChip() { let el = $('#deepChip'); const sy = $('#sym'); if (!el && sy) { el = document.createElement('button'); el.id = 'deepChip'; el.className = 'btn'; el.setAttribute('data-noi18n', '1'); el.onclick = () => { if (!this.isGold()) return; const D = this.deep; if (D && D.state === 'run') { D.state = 'stop'; deepSet(false); } else { deepSet(true); deepRun(this, this.gen); } this.deepChip(); }; (($('#tdChip') || sy).insertAdjacentElement('afterend', el)); }
+    if (!el) return; const D = this.deep, c = this.candles; if (!this.isGold() || !c.length || (this.src && this.src.key === 'td')) { el.style.display = 'none'; return; } el.style.display = '';
+    const ar = isAr(), n = c.length, d0 = new Date(c[0].t).toISOString().slice(0, 10), st = !D ? '' : D.state === 'run' ? ' ⏳' : D.state === 'stop' ? ' ⏸' : D.state === 'err' ? ' ⚠' : ''; el.textContent = n.toLocaleString('en') + ' · ' + d0 + st;
+    el.title = (ar ? 'عدد الشموع وأقدم تاريخ. اضغط لإيقاف/استكمال التحميل العميق. ' : 'Candles loaded and oldest date. Tap to stop/resume deep history. ') + (D ? (D.fromCache ? (ar ? 'من الكاش: ' : 'from cache: ') + D.fromCache + ' ' : '') + (D.state === 'end' ? (ar ? 'ده أقدم داتا عند Binance.' : 'This is the oldest Binance has.') : '') + (D.err ? ' ' + D.err : '') : ''); }
   tdChip() { const el = $('#tdChip'); if (!el) return; const u = tdUsed(), on = this.src && this.src.key === 'td'; el.textContent = 'TD ' + u + '/' + TD_DAILY; el.className = 'btn' + (on ? ' on' : '') + (u >= TD_CAP ? ' warn' : ''); el.title = this.tdErr || ''; }
   tdModal() { const ar = isAr(); let m = $('#tdModal'); if (m) m.remove(); m = document.createElement('div'); m.id = 'tdModal'; m.setAttribute('data-noi18n', '1'); m.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px'; const u = tdUsed(), cur = this.state.symbol;
     m.innerHTML = `<div style="background:#0b1220;border:1px solid #1f3a4d;border-radius:10px;padding:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto;direction:${ar ? 'rtl' : 'ltr'};font-size:13px"><b>Twelve Data (${ar ? 'مفتاح خاص' : 'private key'})</b>
@@ -156,7 +161,7 @@ class App {
     if (src.key === 'kraken') { this.depth = null; this.tape = []; this.ticker = null; this._ev = null; this.vp = null; this.setFeedStatus('live'); this.renderTape(); this.renderDom(); this.renderStats(); this._krT = setInterval(() => this.krakenPoll(gen), 15000); this.loadLevels(gen); return; }
     this.feed.open(src, symbol, tf);
     if (this.state.ind.liq) this.liq.start(src, symbol);
-    this._ev = null; this.vp = null; this.vpKey = null; this.loadVP(true); this.loadLevels(gen); this.loadGold(gen); this.catchUp(symbol, src); this.backfillTrades(gen); this.poll(); this.pollDepth();
+    this._ev = null; this.vp = null; this.vpKey = null; this.loadVP(true); this.loadLevels(gen); this.loadGold(gen); this.catchUp(symbol, src); this.backfillTrades(gen); if (this.isGold() && deepOn() && src.key !== 'td') setTimeout(() => deepRun(this, gen), 2500); else this.deep = null; this.deepChip(); this.poll(); this.pollDepth();
   }
   showError(symbol, e) {
     const alt = SYMBOLS.find(s => s.kinds.includes('spot'));
@@ -176,7 +181,7 @@ class App {
     const last = this.candles[this.candles.length - 1]; if (last) this.ensureTicks(last.t);
   }
   async loadMore(force) {
-    if (this.loadingMore || (this.replay && !force) || !this.candles.length || this.candles.length > 6000) return 0; this.loadingMore = true; const gen = this.gen; let added = 0;
+    if (this.loadingMore || (this.replay && !force) || !this.candles.length || this.candles.length > (this.isGold() ? 60000 : 6000)) return 0; this.loadingMore = true; const gen = this.gen; let added = 0;
     try { const k = await fetchKlines(this.src, this.state.symbol, this.state.tf, 700, this.candles[0].t - 1); if (gen !== this.gen || !k.length) return 0; added = k.length; this.candles = k.concat(this.candles); this.chart.view.right += k.length; if (this.replay) { const r = this.replay; r.idx += k.length; if (r.saved) r.saved.right += k.length; $('#rpSlider').max = this.candles.length - 1; this.replayUpdate(); } this.chart.cache = {}; this.checkData(); this.recomputeICT(true); this.chart.invalidate(); } catch {} finally { this.loadingMore = false; } return added;
   }
   async poll() {
@@ -415,7 +420,7 @@ class App {
   }
   // ---------- ICT ----------
   recomputeICT(force) {
-    const now = Date.now(); if (!force && now - this.ictT < 2500) return; this.ictT = now;
+    const now = Date.now(); if (!force && now - this.ictT < 2500) return; if (!force && this.candles.length > 12000 && this._ictN === this.candles.length) return; this._ictN = this.candles.length; this.ictT = now;
     if (!this.state.ind.ict) { this.ict = null; return; }
     const c = this.visibleCandles(); this.ict = computeICT(c, this.tfMs(), this.levels); this.renderIndCounts(); this.updateConf(); this.checkEvents();
   }
@@ -882,7 +887,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v81'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v82'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});
