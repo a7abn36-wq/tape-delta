@@ -20,6 +20,7 @@ import { setFx, Chart, decimals } from './chart.js';
 import { explainHTML, match as learnMatch } from './learn.js';
 import { Bookmap } from './bookmap.js';
 import * as DR from './draw.js';
+import { tdGetKey, tdSetKey, tdRemembered, tdUsed, tdBudgetOk, tdUsable, tdTail, tdPollMs, tdMsg, tdClearCache, TD_SYMS, TD_CAP, TD_DAILY } from './tdsrc.js';
 import { renderCopilot } from './copilot.js';
 import { renderEV } from './evlayer.js';
 
@@ -63,8 +64,29 @@ class App {
       $('#symL').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; if (!SYMBOLS.some(s => s.id === id)) SYMBOLS.push({ id, name: id.replace(/USDT$/, ''), kinds: ['spot'], group: 'more' }); const ex = this.state.extraSyms ||= []; if (!ex.includes(id) && !SYMBOLS.find(s => s.id === id && !s.group)) { ex.push(id); if (ex.length > 30) ex.shift(); } this.exitReplay(); this.state.symbol = id; this.save(); this.selDraw = null; $('#sheet').hidden = true; sym.innerHTML = ''; this.rebuildSymSelect(sym); this.load(); this.renderAlerts(); }); };
     $('#symQ').oninput = draw; draw(); $('#symQ').focus();
   }
-  rebuildSymSelect(sym) { const opt = s => `<option value="${s.id}">${s.id} · ${s.name}</option>`; sym.innerHTML = SYMBOLS.filter(s => !s.group).map(opt).join('') + `<optgroup label="Forex (Kraken, no order flow)">` + SYMBOLS.filter(s => s.group === 'fx').map(opt).join('') + `</optgroup>` + `<optgroup label="More crypto (Binance Spot, USDT)">` + SYMBOLS.filter(s => s.group === 'more').map(opt).join('') + `</optgroup><option value="__search">🔍 Search any USDT pair…</option>`; sym.value = this.state.symbol; }
-  get noFlow() { return !!(this.src && this.src.key === 'kraken'); }
+  rebuildSymSelect(sym) {
+    if (!$('#tdChip')) { const b = document.createElement('button'); b.id = 'tdChip'; b.className = 'btn'; b.textContent = 'TD'; b.onclick = () => this.tdModal(); sym.insertAdjacentElement('afterend', b); setTimeout(() => this.tdChip(), 0); } const opt = s => `<option value="${s.id}">${s.id} · ${s.name}</option>`; sym.innerHTML = SYMBOLS.filter(s => !s.group).map(opt).join('') + `<optgroup label="Forex (Kraken, no order flow)">` + SYMBOLS.filter(s => s.group === 'fx').map(opt).join('') + `</optgroup>` + `<optgroup label="Twelve Data (private key, no volume)">` + SYMBOLS.filter(s => s.group === 'td').map(opt).join('') + `</optgroup><optgroup label="More crypto (Binance Spot, USDT)">` + SYMBOLS.filter(s => s.group === 'more').map(opt).join('') + `</optgroup><option value="__search">🔍 Search any USDT pair…</option>`; sym.value = this.state.symbol; }
+  get noFlow() { return !!(this.src && (this.src.key === 'kraken' || this.src.key === 'td')); }
+  async tdPoll(gen) { clearTimeout(this._tdT); if (gen !== this.gen || !this.src || this.src.key !== 'td' || this.replay) return; const sym = this.state.symbol, tf = this.state.tf, ar = isAr(); let next = tdPollMs(tf);
+    if (document.hidden) { next = 5000; } else if (!tdBudgetOk()) { this.tdFallback('budget'); return; } else { try { const k = await tdTail(sym, tf); if (gen !== this.gen) return; this.restOk = Date.now(); for (const b of k) this.onKline(b); this.tdErr = null; } catch (e) { if (gen !== this.gen) return; this.tdErr = tdMsg(e, ar); if (e.code === 429) next = 120e3; if (e.code === 'budget') { this.tdFallback('budget'); return; } if (e.code == 401 || e.code == 403) { this.toast(this.tdErr); return; } } }
+    this.tdChip(); this._tdT = setTimeout(() => this.tdPoll(gen), next); }
+  tdFallback(why) { clearTimeout(this._tdT); const ar = isAr(); this.toast(why === 'nokey' ? tdMsg({ code: 'nokey' }, ar) + (ar ? ' (شغال على بديل Binance)' : ' (on Binance proxy)') : tdMsg({ code: why }, ar), 9000); this.state.symbol = this.state.symbol === 'EURUSD_TD' ? 'EURUSD' : 'PAXGUSDT'; this.save(); const sy = $('#sym'); if (sy) sy.value = this.state.symbol; this.load(); }
+  tdChip() { const el = $('#tdChip'); if (!el) return; const u = tdUsed(), on = this.src && this.src.key === 'td'; el.textContent = 'TD ' + u + '/' + TD_DAILY; el.className = 'btn' + (on ? ' on' : '') + (u >= TD_CAP ? ' warn' : ''); el.title = this.tdErr || ''; }
+  tdModal() { const ar = isAr(); let m = $('#tdModal'); if (m) m.remove(); m = document.createElement('div'); m.id = 'tdModal'; m.setAttribute('data-noi18n', '1'); m.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px'; const u = tdUsed(), cur = this.state.symbol;
+    m.innerHTML = `<div style="background:#0b1220;border:1px solid #1f3a4d;border-radius:10px;padding:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto;direction:${ar ? 'rtl' : 'ltr'};font-size:13px"><b>Twelve Data (${ar ? 'مفتاح خاص' : 'private key'})</b>
+<div class="note"><span class="tag PARTIAL">PRIVATE</span> ${ar ? 'مصدر بمفتاحك انت وللاستخدام الشخصي بس (شروط الخطة المجانية). الموقع والريبو مبيشحنوش بيانات ولا مفتاح. المفتاح بيتبعت لـ api.twelvedata.com بس. مفيش حجم تداول للدهب/الفوركس: طبقات الدلتا والحجم مقفولة (N/A).' : 'Your own key, personal use only (free plan terms). The site and repo ship no data and no key. The key is sent to api.twelvedata.com only. Spot gold/forex has no volume: delta and volume layers are off (N/A).'}</div>
+<input id="tdKey" type="password" autocomplete="off" placeholder="${ar ? 'الصق مفتاحك هنا' : 'paste your key here'}" value="${tdGetKey() ? '••••••••' : ''}" style="width:100%;margin:6px 0;padding:8px;background:#05080f;color:#cfe;border:1px solid #234;border-radius:6px">
+<label style="display:block"><input id="tdRem" type="checkbox" ${tdRemembered() ? 'checked' : ''}> ${ar ? 'افتكره على الجهاز ده (غير كده بيتمسح لما تقفل التاب)' : 'Remember on this device (otherwise cleared when the tab closes)'}</label>
+<div class="kv"><span>${ar ? 'الكريديت النهارده' : 'Credits used today'}</span><span>${u} / ${TD_DAILY} (${ar ? 'وقف عند' : 'stops at'} ${TD_CAP})</span></div>
+<div class="note">${ar ? 'الاستعلام بيتوزع على اليوم: 1د كل 60ث، 5د كل 90ث، 15د وأعلى كل 120ث، ويقف لو التاب مخفي. لو الحد خلص بنرجع لبديل Binance.' : 'Polling is paced: 1m every 60s, 5m every 90s, 15m+ every 120s, paused while the tab is hidden. When the budget is out we fall back to the Binance proxy.'}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="btn" id="tdSave">${ar ? 'حفظ' : 'Save'}</button><button class="btn" id="tdClr">${ar ? 'امسح المفتاح والكاش' : 'Clear key + cache'}</button><button class="btn" id="tdX">${ar ? 'إغلاق' : 'Close'}</button></div>
+<div class="grp">${ar ? 'مصدر الدهب على الشارت' : 'Gold source on chart'}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ${cur === 'PAXGUSDT' ? 'on' : ''}" data-s="PAXGUSDT">Binance PAXG (${ar ? 'بديل' : 'proxy'})</button><button class="btn ${cur === 'XAUUSDT' ? 'on' : ''}" data-s="XAUUSDT">Binance XAUUSDT perp</button><button class="btn ${cur === 'XAUUSD_TD' ? 'on' : ''}" data-s="XAUUSD_TD">Twelve XAU/USD (spot)</button></div>
+<div id="tdMsg" class="note">${esc(this.tdErr || '')}</div></div>`; document.body.appendChild(m);
+    const q = x => m.querySelector(x); q('#tdX').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+    q('#tdSave').onclick = () => { const v = q('#tdKey').value.trim(); if (v && !v.startsWith('•')) tdSetKey(v, q('#tdRem').checked); else if (tdGetKey()) tdSetKey(tdGetKey(), q('#tdRem').checked); q('#tdMsg').textContent = ar ? 'اتحفظ.' : 'Saved.'; this.tdChip(); };
+    q('#tdClr').onclick = async () => { tdSetKey('', false); await tdClearCache(); q('#tdKey').value = ''; q('#tdMsg').textContent = ar ? 'اتمسح.' : 'Cleared.'; };
+    m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = b.dataset.s; if (s.endsWith('_TD') && !tdUsable()) { q('#tdMsg').textContent = tdMsg({ code: tdGetKey() ? 'budget' : 'nokey' }, ar); return; } m.remove(); this.exitReplay(); this.state.symbol = s; this.save(); const sy = $('#sym'); if (sy) sy.value = s; this.load(); }); }
   applyFlowMode() { const FL = ['delta', 'cvd', 'scvd', 'flowsig', 'vp', 'liq', 'bubbles', 'cvdDiv', 'absGate', 'absorb', 'dDiv', 'bwg'], s = this.state; if (this.noFlow) { s.indBak ||= {}; for (const k of FL) if (s.ind[k]) { s.indBak[k] = true; s.ind[k] = false; } } else if (s.indBak) { for (const k of Object.keys(s.indBak)) s.ind[k] = true; delete s.indBak; } this.save(); }
   async krakenPoll(gen) { if (gen !== this.gen || !this.src || this.src.key !== 'kraken' || this.replay) return; try { const k = await fetchKlines(this.src, this.state.symbol, this.state.tf, 3); if (gen !== this.gen) return; this.restOk = Date.now(); for (const b of k) this.onKline(b); } catch (e) {} }
   tfMs() { return TFS[this.state.tf]; }
@@ -115,8 +137,9 @@ class App {
   // ---------- loading ----------
   async load() {
     const gen = ++this.gen; const { symbol, tf } = this.state;
-    this.feed.close(); this.liq.stop(); clearInterval(this._krT); this.candles = []; this.trades = []; this.ticks = new Map(); this.fpCache = new Map(); this.tickQ = []; this.recon = new Map(); this.integ = { missed: 0, reloads: 0, lastAggId: null, issues: new Map(), gaps: 0, bad: 0 }; this.conf = null; this.tape = []; this.ict = null; this.price = null; this.prevPrice = null; this.depth = null; this.ticker = null; this.extras = null;
+    this.feed.close(); this.liq.stop(); clearInterval(this._krT); clearTimeout(this._tdT); this.candles = []; this.trades = []; this.ticks = new Map(); this.fpCache = new Map(); this.tickQ = []; this.recon = new Map(); this.integ = { missed: 0, reloads: 0, lastAggId: null, issues: new Map(), gaps: 0, bad: 0 }; this.conf = null; this.tape = []; this.ict = null; this.price = null; this.prevPrice = null; this.depth = null; this.ticker = null; this.extras = null;
     this.loadMsg = 'Loading ' + symbol + ' ' + tf + '...'; this.chart.invalidate(); this.renderTape(); this.renderDom(); this.renderStats();
+    if (TD_SYMS[symbol] && !tdUsable()) { this.tdFallback(tdGetKey() ? 'budget' : 'nokey'); return; }
     this.setFeedStatus('connecting');
     let src;
     try { src = await resolveSource(symbol, true); } catch (e) {
@@ -127,8 +150,9 @@ class App {
     try {
       const k = await fetchKlines(src, symbol, tf, 800); if (gen !== this.gen) return;
       this.candles = k; this.price = k[k.length - 1].c; this.chart.resetView(); this.checkData(); this.recomputeICT(true);
-    } catch (e) { if (gen !== this.gen) return; this.loadMsg = 'Could not load candles: ' + e.message; this.setFeedStatus('down'); this.chart.invalidate(); return; }
-    setFx(src.key === 'kraken'); this.applyFlowMode(); this.loadMsg = ''; this.chart.invalidate(); this.updateLegend(null);
+    } catch (e) { if (gen !== this.gen) return; this.loadMsg = (e && e.code !== undefined ? tdMsg(e, isAr()) : 'Could not load candles: ' + e.message); this.setFeedStatus('down'); this.chart.invalidate(); this.tdChip(); return; }
+    setFx(src.key === 'kraken' || src.key === 'td'); this.applyFlowMode(); this.loadMsg = ''; this.chart.invalidate(); this.updateLegend(null);
+    if (src.key === 'td') { this.depth = null; this.tape = []; this.ticker = null; this._ev = null; this.vp = null; this.setFeedStatus('live'); this.renderTape(); this.renderDom(); this.renderStats(); this.tdChip(); setTimeout(() => this.tdChip(), 1500); this._tdT = setTimeout(() => this.tdPoll(gen), tdPollMs(tf)); this.loadLevels(gen); return; }
     if (src.key === 'kraken') { this.depth = null; this.tape = []; this.ticker = null; this._ev = null; this.vp = null; this.setFeedStatus('live'); this.renderTape(); this.renderDom(); this.renderStats(); this._krT = setInterval(() => this.krakenPoll(gen), 15000); this.loadLevels(gen); return; }
     this.feed.open(src, symbol, tf);
     if (this.state.ind.liq) this.liq.start(src, symbol);
@@ -157,13 +181,13 @@ class App {
   }
   async poll() {
     const gen = this.gen, src = this.src; if (!src) return; const sym = this.state.symbol;
-    if (src.key !== 'kraken') try { const t = await fetchTicker(src, sym); if (gen === this.gen) { this.ticker = t; this.renderStats(); } } catch {}
+    if (src.key !== 'kraken' && src.key !== 'td') try { const t = await fetchTicker(src, sym); if (gen === this.gen) { this.ticker = t; this.renderStats(); } } catch {}
     if (src.key === 'fut') { try { const e = await fetchFutExtras(sym); if (gen === this.gen) this.extras = e; } catch {} }
     // other-symbol alerts
     const syms = [...new Set(this.state.alerts.map(a => a.sym).concat(this.openTrades().map(t => t.sym)).filter(s => s !== sym))];
     for (const s of syms) { try { const sr = await resolveSource(s); const p = await fetchPrice(sr, s); this.checkAlerts(s, p); this.catchUp(s, sr); this.evalTrades(s, p, p, Date.now(), 'tick'); } catch {} }
   }
-  async pollDepth() { if (!this.src || $('#pane-dom').hidden && !(matchMedia('(min-width:821px)').matches && false)) return; try { const gen = this.gen; const { fetchDepth } = await import('./data.js'); const d = await fetchDepth(this.src, this.state.symbol); if (gen === this.gen) { this.depth = d; this.depthAt = Date.now(); this.renderDom(); } } catch {} }
+  async pollDepth() { if (!this.src || this.src.key === 'td' || this.src.key === 'kraken' || $('#pane-dom').hidden && !(matchMedia('(min-width:821px)').matches && false)) return; try { const gen = this.gen; const { fetchDepth } = await import('./data.js'); const d = await fetchDepth(this.src, this.state.symbol); if (gen === this.gen) { this.depth = d; this.depthAt = Date.now(); this.renderDom(); } } catch {} }
   // ---------- live ----------
   onKline(k) {
     if (this.replay) return; this.lastUpdate = Date.now(); const c = this.candles; const last = c[c.length - 1]; if (!last) return;
@@ -204,7 +228,7 @@ class App {
     } catch {}
   }
   async pollSpot() { try { const r = await fetch('https://api.gold-api.com/price/XAU', { cache: 'no-store' }); const j = await r.json(); if (j && j.price > 0) this.xau = { p: j.price, at: Date.parse(j.updatedAt) || Date.now(), got: Date.now() }; } catch { this.xau = null; } this.chart.invalidate(); }
-  goldSourceTag() { if (!this.isGold()) return null; const s = this.state.symbol, ar = isAr(); let t = s === 'PAXGUSDT' ? (ar ? 'المصدر: PAXG بديل' : 'SRC: Binance PAXG, proxy') : (ar ? 'المصدر: XAUUSDT عقد، مش سبوت' : 'SRC: Binance XAUUSDT perp, not spot'); if (this.xau && this.price && Date.now() - this.xau.got < 180e3) t += ' · ' + ((this.price / this.xau.p - 1) * 100 >= 0 ? '+' : '') + ((this.price / this.xau.p - 1) * 100).toFixed(2) + '% ' + (ar ? 'عن السبوت' : 'vs spot'); return t; }
+  goldSourceTag() { if (this.src && this.src.key === 'td') return isAr() ? 'المصدر: Twelve Data ' + TD_SYMS[this.state.symbol] + ' (مفتاح خاص، بدون حجم)' : 'SRC: Twelve Data ' + TD_SYMS[this.state.symbol] + ' (private key, no volume)'; if (!this.isGold()) return null; const s = this.state.symbol, ar = isAr(); let t = s === 'PAXGUSDT' ? (ar ? 'المصدر: PAXG بديل' : 'SRC: Binance PAXG, proxy') : (ar ? 'المصدر: XAUUSDT عقد، مش سبوت' : 'SRC: Binance XAUUSDT perp, not spot'); if (this.xau && this.price && Date.now() - this.xau.got < 180e3) t += ' · ' + ((this.price / this.xau.p - 1) * 100 >= 0 ? '+' : '') + ((this.price / this.xau.p - 1) * 100).toFixed(2) + '% ' + (ar ? 'عن السبوت' : 'vs spot'); return t; }
   isGold() { return GOLD.has(this.state.symbol); }
   async loadGold(gen) {
     this.gold = null; if (!this.isGold() || !this.src) return; const src = this.src, sym = this.state.symbol;
@@ -858,7 +882,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v80'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v81'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});

@@ -1,3 +1,4 @@
+import { tdKlines } from './tdsrc.js';
 // TAPE DELTA data layer. Real exchange data only. No synthetic fallback.
 export const SYMBOLS = [
   { id: 'BTCUSDT', name: 'Bitcoin', kinds: ['fut', 'spot'] },
@@ -53,6 +54,8 @@ export const SYMBOLS = [
   { id: 'IMXUSDT', name: 'Immutable', kinds: ['spot'], group: 'more' },
   { id: 'STXUSDT', name: 'Stacks', kinds: ['spot'], group: 'more' },
   { id: 'EURUSD', name: 'EUR/USD', kinds: ['kraken'], group: 'fx' },
+  { id: 'XAUUSD_TD', name: 'Gold spot XAU/USD (Twelve Data, key)', kinds: ['td'], group: 'td' },
+  { id: 'EURUSD_TD', name: 'EUR/USD (Twelve Data, key)', kinds: ['td'], group: 'td' },
   { id: 'GBPUSD', name: 'GBP/USD', kinds: ['kraken'], group: 'fx' },
   { id: 'USDJPY', name: 'USD/JPY', kinds: ['kraken'], group: 'fx' },
   { id: 'AUDUSD', name: 'AUD/USD', kinds: ['kraken'], group: 'fx' },
@@ -67,6 +70,7 @@ export const SYMBOLS = [
 ];
 export const TFS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '30m': 1800e3, '1h': 3600e3, '4h': 14400e3, '1d': 864e5, '1w': 6048e5 };
 export const SRC = {
+  td: { key: 'td', label: 'Twelve Data (private key, REST poll)', rest: 'https://api.twelvedata.com', ws: [] },
   kraken: { key: 'kraken', label: 'Kraken FX (own market, REST poll)', rest: 'https://api.kraken.com/0/public', ws: [] },
   fut: { key: 'fut', label: 'Binance Futures', rest: 'https://fapi.binance.com/fapi/v1', ws: ['wss://fstream.binance.com/stream'] },
   spot: { key: 'spot', label: 'Binance Spot', rest: 'https://api.binance.com/api/v3', rests: ['https://api.binance.com/api/v3', 'https://data-api.binance.vision/api/v3'], ws: ['wss://stream.binance.com:443/stream', 'wss://stream.binance.com:9443/stream', 'wss://data-stream.binance.vision/stream'] },
@@ -93,6 +97,7 @@ export async function resolveSource(sym, force = false) {
   const errs = [];
   for (const kind of info.kinds) {
     const src = SRC[kind];
+    if (kind === 'td') { resolved.set(sym, src); return src; }
     if (kind === 'kraken') { try { const k = await fetchKlines(src, sym, '1m', 2); if (k.length) { resolved.set(sym, src); return src; } } catch (e) { errs.push('Kraken: ' + e.message); } continue; }
     for (const base of (src.rests || [src.rest])) {
       for (let at = 0; at < (kind === 'fut' ? 2 : 1); at++) { // futures REST can be slow on mobile networks: one patient retry before falling back to spot
@@ -111,6 +116,7 @@ const _krC = new Map(); let _krQ = Promise.resolve();
 const krSlot = () => { const p = _krQ.then(() => new Promise(r => setTimeout(r, 1100))); _krQ = p; return p; };
 async function krGet(u) { const c = _krC.get(u); if (c && Date.now() - c.t < 2500) return c.p; const p = (async () => { await krSlot(); try { return await jget(u, 10000); } catch (e) { await krSlot(); await krSlot(); return await jget(u, 10000); } })(); _krC.set(u, { t: Date.now(), p }); p.catch(() => _krC.delete(u)); return p; }
 export async function fetchKlines(src, sym, tf, limit = 700, endTime) {
+  if (src.key === 'td') return tdKlines(sym, tf, limit, endTime);
   if (src.key === 'kraken') { // Kraken returns the latest 720 candles only and cannot page backwards. No taker-side split exists, so bv/sv/d are 0 and the app hides every flow feature for these symbols.
     if (endTime || !KR_IV[tf]) return []; const j = await krGet(`${src.rest}/OHLC?pair=${sym}&interval=${KR_IV[tf]}`); if (j.error && j.error.length) throw new Error(j.error.join(' ')); const arr = Object.entries(j.result).find(([k]) => k !== 'last')[1];
     return arr.slice(-limit).map(r => ({ t: r[0] * 1000, o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[6], bv: 0, sv: 0, d: 0, n: +r[7] }));
@@ -121,7 +127,7 @@ export async function fetchKlines(src, sym, tf, limit = 700, endTime) {
 }
 export async function fetchKlinesFrom(src, sym, tf, startTime, limit = 1000) { return (await jget(`${src.rest}/klines?symbol=${sym}&interval=${tf}&startTime=${startTime}&limit=${limit}`, 10000)).map(parseKline); }
 export async function fetchTrades(src, sym, limit = 1000, endTime) {
-  if (src.key === 'kraken') return [];
+  if (src.key === 'kraken' || src.key === 'td') return [];
   let u = `${src.rest}/aggTrades?symbol=${sym}&limit=${limit}`;
   if (endTime) u += `&endTime=${endTime}`;
   return (await jget(u, 10000)).map(parseTrade);
@@ -143,7 +149,7 @@ export async function fetchDepth(src, sym) {
   return { bids: d.bids.map(x => [+x[0], +x[1]]), asks: d.asks.map(x => [+x[0], +x[1]]) };
 }
 export async function fetchTicker(src, sym) {
-  if (src.key === 'kraken') return null;
+  if (src.key === 'kraken' || src.key === 'td') return null;
   const d = await jget(`${src.rest}/ticker/24hr?symbol=${sym}`, 6000);
   return { last: +d.lastPrice, chg: +d.priceChangePercent, hi: +d.highPrice, lo: +d.lowPrice, vol: +d.volume, qvol: +d.quoteVolume };
 }
