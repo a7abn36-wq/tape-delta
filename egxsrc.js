@@ -76,7 +76,12 @@ async function kvMerge() { // collector snapshots from the Worker KV (REAL scann
 }
 export async function egxKlines(sym, tf, limit, endTime) {
   const name = sym.replace(/^EGX:/, ''); await egxLoad(); let c = []; try { await kvMerge(); } catch {}
-  if (name === 'EGX30') { if (!PROVIDERS.proxyDaily.available()) return []; try { if (tf === '1d') c = await PROVIDERS.proxyDaily.daily(name); else if (YI[tf]) c = await PROVIDERS.proxyDaily.daily(name, YI[tf][1], YI[tf][0]); } catch { c = []; } if (endTime) c = c.filter(x => x.t <= endTime); return c.slice(-limit); }
+  if (name === 'EGX30') { // Yahoo ^CASE30 returns ONE daily candle only, so 4h/1d/1w are DERIVED by aggregating Yahoo 1h (about 2 years)
+    if (!PROVIDERS.proxyDaily.available()) return [];
+    try { const Y = { '1m': ['1m', '5d'], '5m': ['5m', '60d'], '15m': ['15m', '60d'], '30m': ['30m', '60d'], '1h': ['60m', '2y'] }, A = { '4h': 14400e3, '1d': 864e5, '1w': 7 * 864e5 };
+      if (Y[tf]) c = await PROVIDERS.proxyDaily.daily(name, Y[tf][1], Y[tf][0]);
+      else if (A[tf]) { const h = await PROVIDERS.proxyDaily.daily(name, '2y', '60m'), M = new Map(); for (const x of h) { const d = Math.floor(x.t / 864e5), b = tf === '1d' ? d * 864e5 : tf === '1w' ? (d - ((d + 4) % 7)) * 864e5 : Math.floor((x.t - 8 * 36e5) / A[tf]) * A[tf] + 8 * 36e5; const y = M.get(b); if (!y) M.set(b, { t: b, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v, bv: 0, sv: 0, d: 0, n: 1 }); else { y.h = Math.max(y.h, x.h); y.l = Math.min(y.l, x.l); y.c = x.c; y.v += x.v; y.n++; } } c = [...M.values()].sort((a, b) => a.t - b.t); } } catch { c = []; }
+    if (endTime) c = c.filter(x => x.t <= endTime); return c.slice(-limit); }
   if (tf === '1d' && PROVIDERS.proxyDaily.available()) { try { c = await PROVIDERS.proxyDaily.daily(name); } catch (e) { c = []; } const loc = localCandles(name, '1d'); const mp = new Map(c.map(x => [x.t, x])); for (const x of loc) mp.set(x.t, x); c = [...mp.values()].sort((a, b) => a.t - b.t); }
   else c = localCandles(name, tf);
   if (endTime) c = c.filter(x => x.t <= endTime); return c.slice(-limit);
