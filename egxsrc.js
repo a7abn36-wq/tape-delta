@@ -3,11 +3,12 @@
 // Swap to a licensed feed (EGID) later by adding a provider here; nothing else in the app changes.
 // Intraday candles are BUILT HERE from price snapshots taken every 60s while the app is open during the session (they grow from the first day). They are PARTIAL: sampled, wicks can be missing.
 const SCAN = 'https://scanner.tradingview.com/egypt/scan', DB = 'bw_egx', DELAY = 900e3, KEYP = 'bw_egx_proxy';
-export const EGX_TOP = ['COMI', 'ETEL', 'TMGH', 'EAST', 'HRHO', 'SWDY', 'ABUK', 'ORWE', 'EKHO', 'EFIH', 'FWRY', 'PHDC', 'MFPC', 'JUFO', 'ORAS', 'CLHO', 'ESRS', 'AMOC', 'SKPC', 'ADIB', 'CIEB', 'EGAL', 'TALM', 'OCDI', 'EMFD'];
+export const EGX_TOP = ['EGX30', 'COMI', 'ETEL', 'TMGH', 'EAST', 'HRHO', 'SWDY', 'ABUK', 'ORWE', 'EKHO', 'EFIH', 'FWRY', 'PHDC', 'MFPC', 'JUFO', 'ORAS', 'CLHO', 'ESRS', 'AMOC', 'SKPC', 'ADIB', 'CIEB', 'EGAL', 'TALM', 'OCDI', 'EMFD'];
 export const egxId = n => 'EGX:' + n;
 const IV = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '30m': 1800e3, '1h': 3600e3, '4h': 14400e3, '1d': 864e5 };
-export const getProxy = () => { try { return localStorage.getItem(KEYP) || ''; } catch { return ''; } };
-export const setProxy = u => { try { u ? localStorage.setItem(KEYP, u.replace(/\/+$/, '')) : localStorage.removeItem(KEYP); } catch {} };
+export const DEFAULT_PROXY = 'https://egx-proxy.me6234946.workers.dev'; // Cloudflare Worker, locked to the github.io origin, personal use
+export const getProxy = () => { try { const v = localStorage.getItem(KEYP); return v === 'off' ? '' : (v || DEFAULT_PROXY); } catch { return DEFAULT_PROXY; } };
+export const setProxy = u => { try { u ? localStorage.setItem(KEYP, u.replace(/\/+$/, '')) : localStorage.setItem(KEYP, 'off'); } catch {} };
 // ---- Cairo session (Sun-Thu 10:00 to 14:20; Cairo is UTC+2 in winter, UTC+3 in summer, so use Intl) ----
 export function cairoParts(ms = Date.now()) { const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms)); const o = {}; for (const p of f) o[p.type] = p.value; return { wd: o.weekday, h: +o.hour % 24, m: +o.minute, day: `${o.year}-${o.month}-${o.day}` }; }
 export function sessionOpen(ms = Date.now()) { const p = cairoParts(ms); if (p.wd === 'Fri' || p.wd === 'Sat') return false; const t = p.h * 60 + p.m; return t >= 10 * 60 && t <= 14 * 60 + 20; }
@@ -26,11 +27,11 @@ export const PROVIDERS = {
   proxyDaily: { // optional: Yahoo daily candles through a Worker the user deploys. Disabled unless a proxy URL is set. Yahoo's price meta field is WRONG for EGX, only candles are used.
     label: 'Yahoo daily via your Worker (grey: Yahoo terms)',
     available: () => !!getProxy(),
-    async daily(name, range = '10y') {
+    async daily(name, range = '10y', iv = '1d') {
       const base = getProxy(); if (!base) throw new EgxErr('noproxy', 'no proxy');
-      const r = await fetch(`${base}/yahoo?symbol=${encodeURIComponent(name === 'EGX30' ? '^CASE30' : name + '.CA')}&interval=1d&range=${range}`, { cache: 'no-store' }); if (!r.ok) throw new EgxErr(r.status, 'HTTP ' + r.status);
+      const r = await fetch(`${base}/yahoo?symbol=${encodeURIComponent(name === 'EGX30' ? '^CASE30' : name + '.CA')}&interval=${iv}&range=${range}`, { cache: 'no-store' }); if (!r.ok) throw new EgxErr(r.status, 'HTTP ' + r.status);
       const j = await r.json(), d = j.chart && j.chart.result && j.chart.result[0]; if (!d) throw new EgxErr('bad', 'no result');
-      const q = d.indicators.quote[0], out = []; (d.timestamp || []).forEach((t, i) => { if (q.close[i] != null && q.open[i] != null) out.push({ t: t * 1000, o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i], v: q.volume[i] || 0, bv: 0, sv: 0, d: 0, n: 0 }); }); return out;
+      const q = d.indicators.quote[0], out = []; (d.timestamp || []).forEach((t, i) => { if (q.close[i] != null && q.open[i] != null) out.push({ t: iv === '1d' ? Math.floor(t / 86400) * 864e5 : t * 1000, o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i], v: q.volume[i] || 0, bv: 0, sv: 0, d: 0, n: 0 }); }); return out;
     }
   }
 };
@@ -65,8 +66,17 @@ export function localCandles(name, tf) {
     if (cur) out.push(cur); }
   return out;
 }
+const YI = { '15m': ['15m', '60d'], '1h': ['60m', '2y'] };
+async function kvMerge() { // collector snapshots from the Worker KV (REAL scanner data, ~15m delayed), merged in memory only
+  const base = getProxy(); if (!base || Store.kvAt && Date.now() - Store.kvAt < 120e3) return; Store.kvAt = Date.now();
+  const ds = []; for (let i = 0; i < 6; i++) ds.push(cairoParts(Date.now() - i * 864e5).day);
+  await Promise.all(ds.map(async d => { try { const r = await fetch(base + '/egx/day?d=' + d, { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
+    if (j.snaps && j.snaps.length) { const seen = new Set((Store.days[d] || []).map(x => x[0])), add = []; for (const sn of j.snaps) { if (seen.has(sn.t)) continue; const o = {}; for (const k in sn.d) { const x = sn.d[k]; o[k] = [x[0], x[1], x[0], x[0], x[0]]; } add.push([sn.t, o]); } if (add.length) Store.days[d] = (Store.days[d] || []).concat(add).sort((a, b) => a[0] - b[0]); }
+    if (j.eod && j.eod.d && !Store.eod[d]) Store.eod[d] = j.eod.d; } catch {} }));
+}
 export async function egxKlines(sym, tf, limit, endTime) {
-  const name = sym.replace(/^EGX:/, ''); await egxLoad(); let c = [];
+  const name = sym.replace(/^EGX:/, ''); await egxLoad(); let c = []; try { await kvMerge(); } catch {}
+  if (name === 'EGX30') { if (!PROVIDERS.proxyDaily.available()) return []; try { if (tf === '1d') c = await PROVIDERS.proxyDaily.daily(name); else if (YI[tf]) c = await PROVIDERS.proxyDaily.daily(name, YI[tf][1], YI[tf][0]); } catch { c = []; } if (endTime) c = c.filter(x => x.t <= endTime); return c.slice(-limit); }
   if (tf === '1d' && PROVIDERS.proxyDaily.available()) { try { c = await PROVIDERS.proxyDaily.daily(name); } catch (e) { c = []; } const loc = localCandles(name, '1d'); const mp = new Map(c.map(x => [x.t, x])); for (const x of loc) mp.set(x.t, x); c = [...mp.values()].sort((a, b) => a.t - b.t); }
   else c = localCandles(name, tf);
   if (endTime) c = c.filter(x => x.t <= endTime); return c.slice(-limit);
