@@ -22,6 +22,7 @@ import { Bookmap } from './bookmap.js';
 import * as DR from './draw.js';
 import { tdGetKey, tdSetKey, tdRemembered, tdUsed, tdBudgetOk, tdUsable, tdTail, tdPollMs, tdMsg, tdClearCache, TD_SYMS, TD_CAP, TD_DAILY } from './tdsrc.js';
 import { deepRun, deepOn, deepSet, deepClear } from './deephist.js';
+import { egxLoad, egxPoll, egxClear, egxMsg, Store as EGXS, sessionOpen, getProxy, setProxy, PROVIDERS as EGXP } from './egxsrc.js';
 import { renderCopilot } from './copilot.js';
 import { renderEV } from './evlayer.js';
 
@@ -66,8 +67,21 @@ class App {
     $('#symQ').oninput = draw; draw(); $('#symQ').focus();
   }
   rebuildSymSelect(sym) {
-    if (!$('#tdChip')) { const b = document.createElement('button'); b.id = 'tdChip'; b.className = 'btn'; b.textContent = 'TD'; b.onclick = () => this.tdModal(); sym.insertAdjacentElement('afterend', b); if (matchMedia('(max-width:820px)').matches) sym.style.maxWidth = '38vw'; setTimeout(() => this.tdChip(), 0); } const opt = s => `<option value="${s.id}">${s.id} · ${s.name}</option>`; sym.innerHTML = SYMBOLS.filter(s => !s.group).map(opt).join('') + `<optgroup label="Forex (Kraken, no order flow)">` + SYMBOLS.filter(s => s.group === 'fx').map(opt).join('') + `</optgroup>` + `<optgroup label="Twelve Data (private key, no volume)">` + SYMBOLS.filter(s => s.group === 'td').map(opt).join('') + `</optgroup><optgroup label="More crypto (Binance Spot, USDT)">` + SYMBOLS.filter(s => s.group === 'more').map(opt).join('') + `</optgroup><option value="__search">🔍 Search any USDT pair…</option>`; sym.value = this.state.symbol; }
-  get noFlow() { return !!(this.src && (this.src.key === 'kraken' || this.src.key === 'td')); }
+    if (!$('#egxChip')) { const b = document.createElement('button'); b.id = 'egxChip'; b.className = 'btn'; b.textContent = 'EGX'; b.onclick = async () => { await egxLoad(); this.egxModal(); }; sym.insertAdjacentElement('afterend', b); }
+    if (!$('#tdChip')) { const b = document.createElement('button'); b.id = 'tdChip'; b.className = 'btn'; b.textContent = 'TD'; b.onclick = () => this.tdModal(); sym.insertAdjacentElement('afterend', b); if (matchMedia('(max-width:820px)').matches) sym.style.maxWidth = '38vw'; setTimeout(() => this.tdChip(), 0); } const opt = s => `<option value="${s.id}">${s.id} · ${s.name}</option>`; sym.innerHTML = SYMBOLS.filter(s => !s.group).map(opt).join('') + `<optgroup label="Forex (Kraken, no order flow)">` + SYMBOLS.filter(s => s.group === 'fx').map(opt).join('') + `</optgroup>` + `<optgroup label="EGX (delayed ~15m, informational)">` + SYMBOLS.filter(s => s.group === 'egx').map(opt).join('') + `</optgroup><optgroup label="Twelve Data (private key, no volume)">` + SYMBOLS.filter(s => s.group === 'td').map(opt).join('') + `</optgroup><optgroup label="More crypto (Binance Spot, USDT)">` + SYMBOLS.filter(s => s.group === 'more').map(opt).join('') + `</optgroup><option value="__search">🔍 Search any USDT pair…</option>`; sym.value = this.state.symbol; }
+  get noFlow() { return !!(this.src && (this.src.key === 'kraken' || this.src.key === 'td' || this.src.key === 'egx')); }
+  isEgx() { return String(this.state.symbol).startsWith('EGX:'); }
+  async egxTick(gen) { clearTimeout(this._egT); if (gen !== this.gen || !this.src || this.src.key !== 'egx' || this.replay) return; const sym = this.state.symbol, tf = this.state.tf; try { if (!document.hidden) { await egxPoll(false); this.egxErr = null; this.egxSyms(); const k = await fetchKlines(this.src, sym, tf, 3); if (gen !== this.gen) return; this.restOk = Date.now(); for (const b of k) this.onKline(b); } } catch (e) { this.egxErr = egxMsg(e, isAr()); } this.egxChip(); this._egT = setTimeout(() => this.egxTick(gen), 60e3); }
+  egxSyms() { let add = 0; for (const n of EGXS.names) { const id = 'EGX:' + n; if (!SYMBOLS.some(x => x.id === id)) { SYMBOLS.push({ id, name: (EGXS.desc[n] || n).slice(0, 28) + ' (EGX, delayed)', kinds: ['egx'], group: 'egx' }); add++; } } if (add) { const sy = $('#sym'); if (sy) this.rebuildSymSelect(sy); } }
+  egxChip() { const el = $('#egxChip'); if (!el) return; const on = this.src && this.src.key === 'egx'; el.className = 'btn' + (on ? ' on' : ''); el.title = this.egxErr || ''; }
+  egxModal() { const ar = isAr(); let m = $('#egxModal'); if (m) m.remove(); m = document.createElement('div'); m.id = 'egxModal'; m.setAttribute('data-noi18n', '1'); m.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px'; const days = Object.keys(EGXS.days).length, eod = Object.keys(EGXS.eod).length, snaps = Object.values(EGXS.days).reduce((a, d) => a + d.length, 0), op = sessionOpen();
+    m.innerHTML = `<div style="background:#0b1220;border:1px solid #1f3a4d;border-radius:10px;padding:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto;direction:${ar ? 'rtl' : 'ltr'};font-size:13px"><b>${ar ? 'بورصة مصر EGX' : 'Egyptian Exchange (EGX)'}</b>
+<div class="note"><span class="tag PARTIAL">DELAYED ~15m</span> <span class="tag PARTIAL">NOT PROVEN</span> ${ar ? 'الأسعار متأخرة حوالي 15 دقيقة، للعلم والمتابعة فقط، مش للتنفيذ اللحظي. المصدر: ماسح TradingView (استخدام شخصي، رمادي). شموع الإنترداي بتتبني هنا من لقطات سعر كل 60 ثانية أثناء الجلسة (الأحد لـ الخميس 10:00 لـ 14:20 القاهرة) وطول ما الموقع مفتوح، فهي PARTIAL: الفتايل ممكن تنقص. الحجم الحقيقي بس، من غير شراء/بيع (الدلتا N/A). مفيش تاريخ قديم: بيبدأ من أول يوم تفتح فيه التاب.' : 'Prices are delayed about 15 minutes, informational only, not for live execution. Source: TradingView scanner (personal use, grey). Intraday candles are BUILT here from price snapshots every 60s during the session (Sun-Thu 10:00-14:20 Cairo) while the app is open, so they are PARTIAL: wicks can be missing. Real volume only, no buy/sell split (delta is N/A). No old history: it starts the first day you open the tab.'}</div>
+<div class="kv"><span>${ar ? 'الجلسة دلوقتي' : 'Session now'}</span><span>${op ? (ar ? 'مفتوحة' : 'open') : (ar ? 'مقفولة' : 'closed')}</span></div><div class="kv"><span>${ar ? 'أيام متجمعة (إنترداي / نهاية يوم)' : 'Days collected (intraday / end-of-day)'}</span><span>${days} / ${eod}</span></div><div class="kv"><span>${ar ? 'لقطات محفوظة' : 'Snapshots stored'}</span><span>${snaps}</span></div><div class="kv"><span>${ar ? 'رموز في الماسح' : 'Symbols in scanner'}</span><span>${EGXS.names.length || '-'}</span></div>
+<div class="note">${ar ? 'اليومي لـ10 سنين (Yahoo) محتاج Worker شخصي ولسه مش متفعل. بدونه اليومي بيبدأ من أول يوم جمع.' : 'Ten-year daily (Yahoo) needs a personal Worker and is not enabled yet. Without it daily starts from the first collected day.'}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="btn" id="egxGo">${ar ? 'افتح سهم' : 'Open a stock'} COMI</button><button class="btn" id="egxClr">${ar ? 'امسح الداتا المتجمعة' : 'Clear collected data'}</button><button class="btn" id="egxX">${ar ? 'إغلاق' : 'Close'}</button></div><div id="egxMsg" class="note">${esc(this.egxErr || '')}</div></div>`; document.body.appendChild(m); const q = x => m.querySelector(x);
+    q('#egxX').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); }; q('#egxClr').onclick = async () => { await egxClear(); q('#egxMsg').textContent = ar ? 'اتمسحت.' : 'Cleared.'; };
+    q('#egxGo').onclick = () => { m.remove(); this.exitReplay(); this.state.symbol = 'EGX:COMI'; this.save(); const sy = $('#sym'); if (sy) sy.value = 'EGX:COMI'; this.load(); }; }
   async tdPoll(gen) { clearTimeout(this._tdT); if (gen !== this.gen || !this.src || this.src.key !== 'td' || this.replay) return; const sym = this.state.symbol, tf = this.state.tf, ar = isAr(); let next = tdPollMs(tf);
     if (document.hidden) { next = 5000; } else if (!tdBudgetOk()) { this.tdFallback('budget'); return; } else { try { const k = await tdTail(sym, tf); if (gen !== this.gen) return; this.restOk = Date.now(); for (const b of k) this.onKline(b); this.tdErr = null; } catch (e) { if (gen !== this.gen) return; this.tdErr = tdMsg(e, ar); if (e.code === 429) next = 120e3; if (e.code === 'budget') { this.tdFallback('budget'); return; } if (e.code == 401 || e.code == 403) { this.toast(this.tdErr); return; } } }
     this.tdChip(); this._tdT = setTimeout(() => this.tdPoll(gen), next); }
@@ -142,9 +156,10 @@ class App {
   // ---------- loading ----------
   async load() {
     const gen = ++this.gen; const { symbol, tf } = this.state;
-    this.feed.close(); this.liq.stop(); clearInterval(this._krT); clearTimeout(this._tdT); this.candles = []; this.trades = []; this.ticks = new Map(); this.fpCache = new Map(); this.tickQ = []; this.recon = new Map(); this.integ = { missed: 0, reloads: 0, lastAggId: null, issues: new Map(), gaps: 0, bad: 0 }; this.conf = null; this.tape = []; this.ict = null; this.price = null; this.prevPrice = null; this.depth = null; this.ticker = null; this.extras = null;
+    this.feed.close(); this.liq.stop(); clearInterval(this._krT); clearTimeout(this._tdT); clearTimeout(this._egT); this.candles = []; this.trades = []; this.ticks = new Map(); this.fpCache = new Map(); this.tickQ = []; this.recon = new Map(); this.integ = { missed: 0, reloads: 0, lastAggId: null, issues: new Map(), gaps: 0, bad: 0 }; this.conf = null; this.tape = []; this.ict = null; this.price = null; this.prevPrice = null; this.depth = null; this.ticker = null; this.extras = null;
     this.loadMsg = 'Loading ' + symbol + ' ' + tf + '...'; this.chart.invalidate(); this.renderTape(); this.renderDom(); this.renderStats();
     if (TD_SYMS[symbol] && !tdUsable()) { this.tdFallback(tdGetKey() ? 'budget' : 'nokey'); return; }
+    if (symbol.startsWith('EGX:')) { try { await egxLoad(); await egxPoll(true); this.egxErr = null; this.egxSyms(); } catch (e) { this.egxErr = egxMsg(e, isAr()); } if (gen !== this.gen) return; }
     this.setFeedStatus('connecting');
     let src;
     try { src = await resolveSource(symbol, true); } catch (e) {
@@ -154,9 +169,11 @@ class App {
     if (gen !== this.gen) return; this.src = src; this.renderFeed();
     try {
       const k = await fetchKlines(src, symbol, tf, 800); if (gen !== this.gen) return;
+      if (src.key === 'egx' && !k.length) { this.candles = []; this.loadMsg = (isAr() ? 'لسه مفيش شموع ' + tf + ' للسهم ده. الإنترداي بيتجمع أثناء الجلسة (الأحد لـ الخميس 10:00 لـ 14:20 القاهرة) وطول ما الموقع مفتوح. جرب فريم 1d.' : 'No ' + tf + ' candles for this stock yet. Intraday is collected during the session (Sun-Thu 10:00-14:20 Cairo) while the app is open. Try 1d.') + (this.egxErr ? ' ' + this.egxErr : ''); this.setFeedStatus(this.egxErr ? 'down' : 'live'); this.chart.invalidate(); this.egxChip(); this._egT = setTimeout(() => this.egxTick(gen), 60e3); return; }
       this.candles = k; this.price = k[k.length - 1].c; this.chart.resetView(); this.checkData(); this.recomputeICT(true);
     } catch (e) { if (gen !== this.gen) return; this.loadMsg = (e && e.code !== undefined ? tdMsg(e, isAr()) : 'Could not load candles: ' + e.message); this.setFeedStatus('down'); this.chart.invalidate(); this.tdChip(); return; }
     setFx(src.key === 'kraken' || src.key === 'td'); this.applyFlowMode(); this.loadMsg = ''; this.chart.invalidate(); this.updateLegend(null);
+    if (src.key === 'egx') { this.depth = null; this.tape = []; this.ticker = null; this._ev = null; this.vp = null; this.setFeedStatus('live'); this.renderTape(); this.renderDom(); this.renderStats(); this.egxChip(); this._egT = setTimeout(() => this.egxTick(gen), 60e3); this.loadLevels(gen); return; }
     if (src.key === 'td') { this.depth = null; this.tape = []; this.ticker = null; this._ev = null; this.vp = null; this.setFeedStatus('live'); this.renderTape(); this.renderDom(); this.renderStats(); this.tdChip(); setTimeout(() => this.tdChip(), 1500); this._tdT = setTimeout(() => this.tdPoll(gen), tdPollMs(tf)); this.loadLevels(gen); return; }
     if (src.key === 'kraken') { this.depth = null; this.tape = []; this.ticker = null; this._ev = null; this.vp = null; this.setFeedStatus('live'); this.renderTape(); this.renderDom(); this.renderStats(); this._krT = setInterval(() => this.krakenPoll(gen), 15000); this.loadLevels(gen); return; }
     this.feed.open(src, symbol, tf);
@@ -186,13 +203,13 @@ class App {
   }
   async poll() {
     const gen = this.gen, src = this.src; if (!src) return; const sym = this.state.symbol;
-    if (src.key !== 'kraken' && src.key !== 'td') try { const t = await fetchTicker(src, sym); if (gen === this.gen) { this.ticker = t; this.renderStats(); } } catch {}
+    if (src.key !== 'kraken' && src.key !== 'td' && src.key !== 'egx') try { const t = await fetchTicker(src, sym); if (gen === this.gen) { this.ticker = t; this.renderStats(); } } catch {}
     if (src.key === 'fut') { try { const e = await fetchFutExtras(sym); if (gen === this.gen) this.extras = e; } catch {} }
     // other-symbol alerts
     const syms = [...new Set(this.state.alerts.map(a => a.sym).concat(this.openTrades().map(t => t.sym)).filter(s => s !== sym))];
     for (const s of syms) { try { const sr = await resolveSource(s); const p = await fetchPrice(sr, s); this.checkAlerts(s, p); this.catchUp(s, sr); this.evalTrades(s, p, p, Date.now(), 'tick'); } catch {} }
   }
-  async pollDepth() { if (!this.src || this.src.key === 'td' || this.src.key === 'kraken' || $('#pane-dom').hidden && !(matchMedia('(min-width:821px)').matches && false)) return; try { const gen = this.gen; const { fetchDepth } = await import('./data.js'); const d = await fetchDepth(this.src, this.state.symbol); if (gen === this.gen) { this.depth = d; this.depthAt = Date.now(); this.renderDom(); } } catch {} }
+  async pollDepth() { if (!this.src || this.src.key === 'td' || this.src.key === 'egx' || this.src.key === 'kraken' || $('#pane-dom').hidden && !(matchMedia('(min-width:821px)').matches && false)) return; try { const gen = this.gen; const { fetchDepth } = await import('./data.js'); const d = await fetchDepth(this.src, this.state.symbol); if (gen === this.gen) { this.depth = d; this.depthAt = Date.now(); this.renderDom(); } } catch {} }
   // ---------- live ----------
   onKline(k) {
     if (this.replay) return; this.lastUpdate = Date.now(); const c = this.candles; const last = c[c.length - 1]; if (!last) return;
@@ -233,7 +250,7 @@ class App {
     } catch {}
   }
   async pollSpot() { try { const r = await fetch('https://api.gold-api.com/price/XAU', { cache: 'no-store' }); const j = await r.json(); if (j && j.price > 0) this.xau = { p: j.price, at: Date.parse(j.updatedAt) || Date.now(), got: Date.now() }; } catch { this.xau = null; } this.chart.invalidate(); }
-  goldSourceTag() { if (this.src && this.src.key === 'td') return isAr() ? 'المصدر: Twelve Data ' + TD_SYMS[this.state.symbol] + ' (مفتاح خاص، بدون حجم)' : 'SRC: Twelve Data ' + TD_SYMS[this.state.symbol] + ' (private key, no volume)'; if (!this.isGold()) return null; const s = this.state.symbol, ar = isAr(); let t = s === 'PAXGUSDT' ? (ar ? 'المصدر: PAXG بديل' : 'SRC: Binance PAXG, proxy') : (ar ? 'المصدر: XAUUSDT عقد، مش سبوت' : 'SRC: Binance XAUUSDT perp, not spot'); if (this.xau && this.price && Date.now() - this.xau.got < 180e3) t += ' · ' + ((this.price / this.xau.p - 1) * 100 >= 0 ? '+' : '') + ((this.price / this.xau.p - 1) * 100).toFixed(2) + '% ' + (ar ? 'عن السبوت' : 'vs spot'); return t; }
+  goldSourceTag() { if (this.src && this.src.key === 'egx') return isAr() ? 'EGX: متأخر ~15د، للعلم بس، NOT PROVEN' : 'EGX: delayed ~15m, informational, NOT PROVEN'; if (this.src && this.src.key === 'td') return isAr() ? 'المصدر: Twelve Data ' + TD_SYMS[this.state.symbol] + ' (مفتاح خاص، بدون حجم)' : 'SRC: Twelve Data ' + TD_SYMS[this.state.symbol] + ' (private key, no volume)'; if (!this.isGold()) return null; const s = this.state.symbol, ar = isAr(); let t = s === 'PAXGUSDT' ? (ar ? 'المصدر: PAXG بديل' : 'SRC: Binance PAXG, proxy') : (ar ? 'المصدر: XAUUSDT عقد، مش سبوت' : 'SRC: Binance XAUUSDT perp, not spot'); if (this.xau && this.price && Date.now() - this.xau.got < 180e3) t += ' · ' + ((this.price / this.xau.p - 1) * 100 >= 0 ? '+' : '') + ((this.price / this.xau.p - 1) * 100).toFixed(2) + '% ' + (ar ? 'عن السبوت' : 'vs spot'); return t; }
   isGold() { return GOLD.has(this.state.symbol); }
   async loadGold(gen) {
     this.gold = null; if (!this.isGold() || !this.src) return; const src = this.src, sym = this.state.symbol;
@@ -887,7 +904,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v83'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v84'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});
