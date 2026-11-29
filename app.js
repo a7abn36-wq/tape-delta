@@ -171,7 +171,7 @@ class App {
     }
     if (gen !== this.gen) return; this.src = src; this.renderFeed();
     try {
-      const k = await fetchKlines(src, symbol, tf, 800); if (gen !== this.gen) return;
+      const k = await fetchKlines(src, symbol, tf, src.key === 'egx' ? 2600 : 800); if (gen !== this.gen) return;
       if (src.key === 'egx' && !k.length) { const ar = isAr(); if (tf !== '1d') { let d = []; try { d = await fetchKlines(src, symbol, '1d', 5); } catch {} if (gen !== this.gen) return; if (d.length) { this.state.tf = '1d'; this.save(); this.renderTf(); this.toast(ar ? 'مفيش شموع ' + tf + ' لسه للسهم ده (الإنترداي بيتجمع في الجلسة). فتحنا اليومي.' : 'No ' + tf + ' candles for this stock yet (intraday is collected during the session). Showing daily.', 9000); return this.load(); } }
         this.candles = []; this.price = null; this.loadMsg = ar ? 'EGX: مفيش شموع لسه. الجلسة أحد لـ خميس 10:00 لـ 14:20' : 'EGX: no candles yet. Session Sun-Thu 10:00-14:20'; this.setFeedStatus(this.egxErr ? 'down' : 'live'); this.updateLegend(null); this.chart.invalidate(); this.egxChip(); this._egT = setTimeout(() => this.egxTick(gen), 60e3); return; }
       this.candles = k; this.price = k[k.length - 1].c; this.chart.resetView(); this.checkData(); this.recomputeICT(true);
@@ -908,7 +908,7 @@ class App {
 }
 window.app = new App();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost-nosw') {
-  const VER = 'v86'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
+  const VER = 'v87'; globalThis.TD_VER = VER; const vEl = document.getElementById('ver'); if (vEl) vEl.textContent = VER;
   const banner = () => { if (document.getElementById('newVer')) return; const d = document.createElement('div'); d.id = 'newVer'; d.textContent = isAr() ? 'نسخة جديدة متاحة، اضغط للتحديث' : 'New version available, tap to reload'; d.onclick = async () => { try { for (const k of await caches.keys()) await caches.delete(k); const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); } catch { } location.reload(); }; document.body.appendChild(d); };
   const check = async () => { try { const t = await (await fetch('sw.js?c=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const V = 'td-(v\d+)'/); if (m && m[1] !== VER) banner(); } catch { } };
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {});
