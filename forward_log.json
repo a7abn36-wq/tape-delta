@@ -2,8 +2,8 @@
  "symbol": "PAXGUSDT",
  "tf": "4h",
  "freeze": 1795857404000,
- "updated": 1797790921991,
- "lastCandleClose": 1797782400000,
+ "updated": 1797805416248,
+ "lastCandleClose": 1797796800000,
  "signals": [
   {
    "t": 1795910400000,
